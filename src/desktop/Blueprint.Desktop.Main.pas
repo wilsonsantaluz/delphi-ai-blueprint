@@ -65,7 +65,8 @@ implementation
 {$R *.dfm}
 
 uses
-  System.SysUtils, RhemaVCL.Dialog, RhemaVCL.Theme, Blueprint.Desktop.Login;
+  System.SysUtils, RhemaVCL.Dialog, RhemaVCL.Theme, Blueprint.Desktop.Login,
+  Blueprint.Desktop.Styles;
 
 function PermissionForTag(const ATag: Integer): string;
 begin
@@ -185,11 +186,31 @@ end;
 
 procedure TBlueprintMainForm.ApplyTheme(const AThemeMode,
   APalette: string);
-var Mode: TRhemThemeMode;
+var
+  Mode: TRhemThemeMode;
 begin
   FThemeMode := AThemeMode;
   FPalette := APalette;
-  if SameText(AThemeMode, 'dark') then Mode := tmDark else Mode := tmLight;
+
+  // Windows Modern drives the light reference appearance; Glow drives the
+  // dark one. Rhema follows the active VCL style through tmVclStyle. When the
+  // Delphi styles are not installed, the previous Rhema palettes still work.
+  if SameText(APalette, 'windows-modern') then
+  begin
+    if ApplyBlueprintVclStyle(bvsWindowsModern) then Mode := tmVclStyle
+    else Mode := tmLight;
+  end
+  else if SameText(APalette, 'glow') then
+  begin
+    if ApplyBlueprintVclStyle(bvsGlow) then Mode := tmVclStyle
+    else Mode := tmDark;
+  end
+  else
+  begin
+    RestoreBlueprintDefaultStyle;
+    if SameText(AThemeMode, 'dark') then Mode := tmDark else Mode := tmLight;
+  end;
+
   TRhemTheme.Configure(Mode, PaletteForCode(APalette));
   UserLabel.Font.Color := TRhemTheme.Tokens.TextMuted;
   if FScreen <> nil then OpenPage(FTag);

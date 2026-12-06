@@ -2,7 +2,8 @@ program Blueprint.Desktop;
 
 uses
   System.Classes, System.SysUtils, Vcl.Forms,
-  RhemaVCL.Controls, RhemaVCL.DataGrid, RhemaVCL.Dialog,
+  RhemaVCL.Controls, RhemaVCL.DataGrid, RhemaVCL.Dialog, RhemaVCL.Theme,
+  Blueprint.Desktop.Styles in 'Blueprint.Desktop.Styles.pas',
   Blueprint.Desktop.Api in 'Blueprint.Desktop.Api.pas',
   Blueprint.Desktop.Navigation in 'Blueprint.Desktop.Navigation.pas',
   Blueprint.Desktop.Controllers in 'Blueprint.Desktop.Controllers.pas',
@@ -24,6 +25,14 @@ begin
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
   Application.Title := 'Delphi AI Blueprint';
+
+  { Sign-in uses the light Windows Modern style when the Delphi VCL styles are
+    installed; otherwise it keeps Rhema's light tokens. The signed-in shell
+    reapplies the preference returned by the API for this user. }
+  if ApplyBlueprintVclStyle(bvsWindowsModern) then
+    TRhemTheme.Configure(tmVclStyle, rpSageGreen)
+  else
+    TRhemTheme.Configure(tmLight, rpSageGreen);
 
   Api := TBlueprintApiClient.Create(ResolveApiBaseUrl);
   try

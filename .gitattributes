@@ -1,0 +1,11 @@
+# Migration checksums are computed from the bytes on disk, so SQL migrations
+# must keep the same line endings on every checkout.
+*.sql text eol=lf
+
+# Windows tooling and Delphi sources use CRLF in the working tree.
+*.ps1 text eol=crlf
+*.pas text eol=crlf
+*.dpr text eol=crlf
+*.dproj text eol=crlf
+*.dfm text eol=crlf
+*.groupproj text eol=crlf

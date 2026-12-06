@@ -222,7 +222,8 @@ begin
     raise EDomainValidation.Create('Theme mode must be light or dark.');
   if (Value.Palette <> 'sage-green') and (Value.Palette <> 'rhema-teal') and
     (Value.Palette <> 'ocean-blue') and (Value.Palette <> 'graphite') and
-    (Value.Palette <> 'burgundy') then
+    (Value.Palette <> 'burgundy') and (Value.Palette <> 'windows-modern') and
+    (Value.Palette <> 'glow') then
     raise EDomainValidation.Create('Unsupported palette.');
   Saved := Value;
   InTransaction(procedure begin FPreferences.Save(FActor, Saved) end);

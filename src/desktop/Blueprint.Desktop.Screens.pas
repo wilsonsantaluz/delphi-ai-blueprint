@@ -220,10 +220,12 @@ function CreateScreen(const AKind: TScreenKind; AOwner: TComponent;
 implementation
 
 const
-  PaletteCodes: array[0..4] of string =
-    ('sage-green', 'rhema-teal', 'ocean-blue', 'graphite', 'burgundy');
-  PaletteNames: array[0..4] of string =
-    ('Sage green', 'Rhema teal', 'Ocean blue', 'Graphite', 'Burgundy');
+  PaletteCodes: array[0..6] of string =
+    ('sage-green', 'rhema-teal', 'ocean-blue', 'graphite', 'burgundy',
+     'windows-modern', 'glow');
+  PaletteNames: array[0..6] of string =
+    ('Sage green', 'Rhema teal', 'Ocean blue', 'Graphite', 'Burgundy',
+     'Windows Modern (VCL style)', 'Glow (VCL dark style)');
 
 function PaletteDisplayName(const ACode: string): string;
 var I: Integer;
@@ -1407,7 +1409,12 @@ end;
 
 function TSettingsScreen.ModeCode: string;
 begin
-  if BtnDark.Kind = bkPrimary then Result := 'dark' else Result := 'light';
+  // The VCL styles imply their own light/dark appearance, so the stored pair
+  // stays consistent even when the operator only changes the palette.
+  if SameText(PaletteCode, 'windows-modern') then Result := 'light'
+  else if SameText(PaletteCode, 'glow') then Result := 'dark'
+  else if BtnDark.Kind = bkPrimary then Result := 'dark'
+  else Result := 'light';
 end;
 
 function TSettingsScreen.PaletteCode: string;
