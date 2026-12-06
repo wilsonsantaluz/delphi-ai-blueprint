@@ -1,6 +1,6 @@
 # Normative implementation contract
 
-Delphi 13; modular monolith; Horse, Trysil, Firebird and Rhema remain adapters. This contract governs implementation, not merely directory names. Existing violations are migration debt, not examples to copy.
+Delphi 13; modular monolith; Dext, Trysil, Firebird and Rhema remain adapters. This contract governs implementation, not merely directory names. Existing violations are migration debt, not examples to copy.
 
 ## Domain and application
 - Each aggregate has its own typed Object Pascal class, identity and behavior; protect invariants through methods. Value objects where meaningful. No ORM/HTTP/JSON/VCL dependency.
@@ -15,10 +15,10 @@ Delphi 13; modular monolith; Horse, Trysil, Firebird and Rhema remain adapters. 
 - Pascal style: T/I/F/A prefixes, meaningful names, one statement per line, conventional begin/end indentation, explicit visibility, small cohesive units.
 
 ## Transport
-- Horse handlers are thin adapters: bind typed input, call use case, map typed output/status/headers. Central serializer/binder and response adapter own JSON and lifetime. Never assume Horse Body<T> deserializes DTOs; verify pinned source.
-- Evaluate RTL REST.Json or another verified serializer with round-trip tests for dates, nulls, lists, enums, Unicode, unknown fields, malformed JSON and secret exclusion. Explicit wire names and validation. No speculative library signatures.
+- Dext attribute-based controllers per module, constructor DI, typed model binding and IResult. Use native serialization and validation; no custom JSON binder unless a verified gap requires one. Keep Dext attributes in transport contracts/adapters, never domain.
+- Verify Dext serializer round trips for ISO 8601 dates/time zones, nulls, lists, enums, Unicode, malformed JSON, unknown fields and secret exclusion; test pt-BR/en-US locale independence. Define decimal/money precision and explicit wire names.
 - Desktop transport is shared HTTP infrastructure plus typed service interfaces per module. Centralize auth, errors and serialization. No raw JSON in controllers/views; grid JSON conversion belongs to one adapter.
-- Preserve current HTTP contracts, ETag/If-Match, RBAC and correlation. OpenAPI must match actual routes and schemas. Evaluate pinned SwagDoc for Swagger UI and offline assets; do not claim compatibility before compile and smoke test.
+- Preserve HTTP contracts, ETag/If-Match, RBAC and correlation; document any intentional incompatibility. Generate OpenAPI from Dext controller metadata and expose native Swagger UI; verify schemas and security declarations against actual routes.
 
 ## Desktop passive view
 - Each screen has its own TFrame/TForm PAS/DFM and controller unit. Fixed controls, layout, icons and events serialized in DFM. Runtime creation only for genuinely dynamic content. Shared base frame allowed for common layout, not a central screen factory containing layouts.

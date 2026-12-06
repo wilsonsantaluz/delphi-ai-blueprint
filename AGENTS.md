@@ -4,15 +4,17 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 
 ## Invariants
 
-- Target Delphi 13 Florence. Keep VCL desktop code Windows-only; keep domain/application independent of VCL, Horse, Trysil, FireDAC and OS-specific types.
-- Source-of-truth layers: Domain -> Application contracts; Infrastructure implements contracts; Horse and VCL adapt external requests. Bootstrap assembles concrete dependencies.
+- Target Delphi 13 Florence. Keep VCL desktop code Windows-only; keep domain/application independent of VCL, Dext, Trysil, FireDAC and OS-specific types.
+- Source-of-truth layers: Domain -> Application contracts; Infrastructure implements contracts; Dext and VCL adapt external requests. Bootstrap assembles concrete dependencies.
 - Customers, users, roles, audit and logs are distinct modules. A GUI form has **no** SQL, domain rules or HTTP endpoints; use a screen controller.
-- Desktop calls the Horse API only. Request owns its persistence context; **never share FireDAC connections across worker threads**. Repositories do not commit; use cases/services define transaction boundaries.
+- Desktop calls the Dext API only. Request owns its persistence context; **never share FireDAC connections across worker threads**. Repositories do not commit; use cases/services define transaction boundaries.
 - Preserve UUID external identity, optimistic concurrency and scoped authorization. Do not expose the technical Trysil rowid.
 - Depend on Rhema VCL by release tag (v0.1.0 currently); never copy source files from its repository.
-- Do not vendor proprietary Delphi or third-party artifacts. Record checked versions/licenses, avoid guessing unverified Horse/Trysil method signatures.
+- Do not vendor proprietary Delphi or third-party artifacts. Record checked versions/licenses, avoid guessing unverified Dext/Trysil method signatures.
 
 ## Mandatory structure
+
+- Dext is the sole target HTTP framework. Remove Horse from active code, dependencies, builds, generators and current documentation. Existing Horse code is migration debt. Follow the Dext migration ADR; do not introduce a compatibility facade.
 
 - The normative implementation contract is docs/architecture/implementation-contract.md; read the relevant section before implementing a module. Folder names alone never satisfy architecture. Use typed DTOs and services; JSON only in transport/serialization/grid adapters. Follow the reference module, not legacy aggregate units.
 
