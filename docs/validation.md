@@ -1,71 +1,111 @@
 # Verification ledger
 
-**Current state:** Delphi 13 Win32 core tests, health-only Horse server, persistence tests and the existing desktop shell have compiled on the local Windows host. The authenticated REST API and Customers desktop CRUD are unfinished. This is not full handoff acceptance.
-
-| Validation | Status | Evidence |
-|---|---|---|
-| Repository initialized | Complete | GitHub commit history |
-| Third-party dependencies pinned | Verified local sources/archive | Exact commits and SHA256 below |
-| Upstream Rhema icon names checked | Complete (source comparison) | 63 names from Rhema VCL v0.1.0 |
-| Customers entity and application use cases | Compiled; 20 core tests passed | src/domain, src/application, tests/delphi |
-| DUnitX console tests and dproj | Core and persistence executed | 20 + 6 tests; zero failed/errored/ignored |
-| Health-only Horse API and dproj | Compiled and HTTP verified | Loopback 18080, HTTP 200 |
-| Trysil/Firebird repository adapter | Compiled; 6 integration tests passed | Request-local connection/context; Customers and transactional audit |
-| Firebird schema/migration runner | Disposable development runner tested | 5 migration scenarios passed; not a production installer |
-| Rhema VCL Designer CRUD application | Template draft, not compiled | templates/screens |
-| Static Python checks | Local fast passed | .github/workflows/static.yml |
-| API authentication/RBAC and integration | Not implemented | docs/api/contracts.md |
-| Desktop shell | Compiled Win32 | Rhema VCL v0.1.0 external checkout |
-| Visual evidence | Not executed | Designer/palette/new-screen/light/dark evidence still required |
+**Current state:** the blueprint is a working Windows demo. The Horse API and the
+Rhema VCL desktop compile from this repository, a disposable Firebird 5 Embedded
+database is created and migrated automatically, the first administrator is
+bootstrapped from operator-supplied environment variables, and the full
+validation profile runs static checks, DUnitX tests and the live
+Firebird/API/desktop integration runner successfully. Visual evidence (Designer,
+palette, light/dark screenshots) remains a separate, explicitly gated step. No
+definitive release has been published.
 
 ## Validation profiles
 
-- `python scripts/validate.py fast`: namespace, architecture, DFM, icon-name and generator checks; no Delphi execution.
-- `python scripts/validate.py regression`: fast + existing DUnitX executable specified by `BLUEPRINT_TEST_EXE`. If absent, it fails with **NOT VERIFIED**, never silently passes.
-- `python scripts/validate.py full`: deliberately fails closed pending a real API/Firebird/desktop integration test runner. Artifact paths alone do not prove runtime integration.
-- `powershell -NoProfile -File scripts/build.ps1 -Target CoreTests -Run`: Delphi DUnitX compilation and execution.
-- `powershell -NoProfile -File scripts/build.ps1 -Target PersistenceTests -Run`: real disposable Firebird tests; requires `BLUEPRINT_TEST_DB` and `BLUEPRINT_FB_CLIENT`.
-- `powershell -NoProfile -File scripts/prepare-deps.ps1` then `scripts/build.ps1 -Target HealthApi`: pinned sources and Horse health-only compilation.
+| Command | What it does |
+|---|---|
+| `python scripts/validate.py fast` | Namespace, architecture boundaries, DFM, icon names and generator dry run; no compiler. |
+| `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
+| `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap, live HTTP assertions and desktop launch. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
-No claim of Boss/Community/Linux compatibility. The independent Rhema VCL upstream tests do not count as blueprint tests.
+Build inputs (all ignored by git):
 
-When Codex validates locally, record the Windows build identity, command lines, DUnitX counts, Firebird test database setup and real Designer screenshots here.
+```powershell
+powershell -NoProfile -File scripts/prepare-deps.ps1
+powershell -NoProfile -File scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl
+```
 
-## Local execution — 2026-12-05
+## Evidence — 2026-12-06
 
-Host reports Windows 10 Home Single Language, version 2009, OS build 26300. Compiler: Embarcadero Delphi for Win32 **37.0**, installed at `C:\Program Files (x86)\Embarcadero\Studio\37.0`. Configuration: **Release / Win32**. Work branch: `work/local-codex-handoff`, based on `feat/initial-blueprint` at `3e3faa4`.
-
-Commands executed from `C:\Work\delphi-ai-blueprint`:
+Host: Windows 11 Home Single Language, build 26300. Compiler: Embarcadero Delphi
+for Win32 **37.0** at `C:\Program Files (x86)\Embarcadero\Studio\37.0`,
+configuration **Release / Win32**. Branch: `feat/complete-demo`. Commands run
+from `C:\Work\delphi-ai-blueprint`.
 
 | Command | Actual result |
 |---|---|
-| `python scripts/validate.py fast` | PASS; architecture, DFM, 63 icon names, generator dry run |
-| `python scripts/validate.py regression` with `BLUEPRINT_TEST_EXE=build/Win32/bin/Blueprint.Tests.exe` (absolute path) | PASS; static checks and all 20 core tests executed |
-| `python scripts/validate.py full` with existing core/API/desktop/DB artifact paths configured | INCOMPLETE, nonzero exit as designed: integration runner/visual acceptance still absent; core 20 tests passed before the gate rejected closure |
-| `powershell -NoProfile -File scripts/prepare-deps.ps1` | PASS after fixing invalid `$name:` interpolation; both exact commits verified, no tracked source changes |
-| `powershell -NoProfile -File scripts/build.ps1 -Target CoreTests -Run` | PASS: 20 found/passed, 0 ignored/leaked/failed/errored |
-| `powershell -NoProfile -File scripts/build.ps1 -Target HealthApi` | PASS; real executable compiled |
-| `.\build\Win32\bin\Blueprint.Api.Server.exe 18080` then `Invoke-WebRequest http://127.0.0.1:18080/health -UseBasicParsing` | HTTP 200, body `{"status":"ok"}`; `Get-NetTCPConnection -State Listen -LocalPort 18080` confirmed **127.0.0.1** only |
-| `powershell -NoProfile -File scripts/migrate-test-db.ps1 -FirebirdRoot build/firebird-5.0.4-x86 -Database C:/Work/delphi-ai-blueprint/build/database-tests/handoff-001.fdb -Create` | PASS; fresh database and version/checksum ledger created; 001 applied |
-| Same migration command without `-Create` | PASS; 001 unchanged, no replay |
-| `powershell -NoProfile -File scripts/test-migrations.ps1 -FirebirdRoot C:/Work/delphi-ai-blueprint/build/firebird-5.0.4-x86` | PASS: 5 scenarios, including checksum rejection and failed DDL rollback; disposable fixtures retained |
-| `powershell -NoProfile -File scripts/build.ps1 -Target PersistenceTests -Run` with environment below | PASS: 6 found/passed, 0 ignored/leaked/failed/errored |
-| `powershell -NoProfile -File scripts/build.ps1 -Target Desktop -RhemaVclRoot C:/Work/rhema-vcl` | PASS: existing shell compiled; no Designer/runtime visual claim |
+| `powershell -NoProfile -File scripts/build.ps1 -Target CoreTests -Run` | PASS: **38 tests found, 38 passed**, 0 failed/errored/ignored/leaked. |
+| `powershell -NoProfile -File scripts/build.ps1 -Target PersistenceTests -Run` with `BLUEPRINT_TEST_DB` and `BLUEPRINT_FB_CLIENT` | PASS: **6 tests found, 6 passed**. |
+| `powershell -NoProfile -File scripts/test-migrations.ps1 -FirebirdRoot build/firebird-5.0.4-x86` | PASS: **5 migration scenarios**, including checksum rejection and rollback of failed DDL. |
+| `powershell -NoProfile -File scripts/build.ps1 -Target HealthApi` | PASS: `build/Win32/bin/Blueprint.Api.Server.exe` compiled. |
+| `powershell -NoProfile -File scripts/build.ps1 -Target Desktop -RhemaVclRoot C:\Work\rhema-vcl` | PASS: `build/Win32/bin/Blueprint.Desktop.exe` compiled against Rhema VCL v0.1.0. |
+| `python scripts/validate.py full` with `BLUEPRINT_TEST_EXE` set to the built test executable | **FULL PASS**, exit 0: `FAST PASS`; DUnitX 38/38; migrations `001`, `002`, `003` applied to a fresh database; **52 integration assertions PASS**; `INTEGRATION PASS: 52 assertions`; `FULL PASS`. |
 
-Persistence test environment:
+The integration run (`scripts/integration.ps1 -Port 0`) covers, against a
+loopback server and a disposable database:
 
-```powershell
-$env:BLUEPRINT_TEST_DB = 'C:\Work\delphi-ai-blueprint\build\database-tests\handoff-001.fdb'
-$env:BLUEPRINT_FB_CLIENT = 'C:\Work\delphi-ai-blueprint\build\firebird-5.0.4-x86\fbclient.dll'
-powershell -NoProfile -File scripts/build.ps1 -Target PersistenceTests -Run
-```
+- health and anonymous 401; wrong password 401; admin login (64-character
+  token); `me`; permission catalog (≥ 8 permissions);
+- `X-Request-Id` echo; customer create 201 with `ETag "1"` and `Location`;
+- PUT without `If-Match` → 428; stale `If-Match` → 412; matching `If-Match` →
+  version 2 / `ETag "2"`; duplicate email → 409;
+- deterministic seeded sort by `name` ascending, `-name` descending and `email`;
+  echoed `sort` and `total`; stable two-page pagination; unknown field → 422;
+  injection-shaped sort → 422;
+- RBAC: a freshly created role with only `customers.read` permits listing and
+  denies create, users, audit and roles (403);
+- audit log contains the run's actions; technical log contains `server.starting`;
+  oversized login (400 characters) → 401 (see corrections below);
+- dashboard counts; preferences default `light`/`sage-green`, save
+  `dark`/`ocean-blue`, reload, invalid palette → 422;
+- logout 204 then `me` → 401; the desktop executable starts and stays alive for
+  the smoke window.
 
-Verified dependencies: Horse **3.3.16**, commit `1a4157e0897a0d483ce02da1a15cdeff377e737f`; Trysil **v2.1.0**, commit `5db6fdbc37dc446a7bf4c364fd7dda2e9083e92a`; Firebird **5.0.4.1812 x86** official ZIP SHA256 `e46747ee167fb0b305bf2a7cec70964fa2499f58a7e5f89e64ff0ebac8f4768a`. Rhema checkout `C:\Work\rhema-vcl` reports exact tag **v0.1.0**, clean tracked files, and was only read. Horse MIT and Trysil BSD-3-Clause license texts checked locally. No pins changed.
+The runner creates its database with `scripts/migrate-test-db.ps1 -Create`,
+uses a random administrator login and password (`It-<guid>`, ≥ 12 characters),
+removes `BLUEPRINT_ADMIN_PASSWORD` from the environment before starting the API,
+runs the API bound to `127.0.0.1` on a free port, and deletes the disposable
+database on exit unless `-KeepDatabase` is passed.
 
-Artifacts, all ignored: `build\Win32\bin\Blueprint.Tests.exe`, `Blueprint.Persistence.Tests.exe`, `Blueprint.Api.Server.exe`, `Blueprint.Desktop.exe`; downloaded runtime in `build\firebird-5.0.4-x86`; disposable databases in `build\database-tests`. Baseline migration SHA256: `e9c787ec6c6a9b7a9400270be1a21389e799c6b32bad38c102e56c011d2c1372`.
+## Corrections verified during this pass
 
-Corrections verified: replace unavailable `TryStringToGUID` with RTL `StringToGUID` and translate conversion errors to domain validation; distinguish absent customer on delete from stale version; parameterize Customer SQL; map internal ROWID only in Infrastructure; explicitly enable FireDAC Embedded mode; require application-owned transactions; roll back pending writes during scope cleanup; reject cross-thread scope use. FireDAC emits H2219 for the RTTI-mapped ROWID field, which is read by Trysil rather than direct Pascal access.
+- **Login input of 400 characters produced a 500** (`EIBNativeException ...
+  string right truncation, expected length 100`). The use case now rejects
+  over-long login/password as 401 invalid credentials before touching Firebird;
+  retest returns 401 and no `api.unhandled` row.
+- **Duplicate customer email produced a 500** because Firebird 5's message
+  wording was not recognised; integrity mapping now includes "duplicate value"
+  and "unique index" and returns 409.
+- **Unhandled 500s are now logged** as `ERROR api.unhandled` with the request
+  correlation ID through a best-effort `TApiScope.LogEvent`; a fresh database
+  also records an `INFO server.starting` lifecycle row so the technical log is
+  never empty.
+- **Sort fields are whitelisted per resource** with a key-column tiebreak, so
+  ordering is deterministic and unknown/injection-shaped tokens answer 422.
 
-Diagnostic failures encountered and corrected: original core compilation (unknown UUID helper), original dependency script parse error, port 8080 already occupied (left untouched), FireDAC attempting server authentication without Embedded enabled, and conflicting FireDAC transaction flags. Read consistency uses Firebird 5's default `ReadConsistency=1`; adding an explicit `read_consistency` TPB alongside FireDAC's generated `rec_version` is invalid. Lock wait is explicitly enabled with a five-second lock timeout. The disposable runtime's local `firebird.conf` selects `Providers = Engine13`, preventing fallback to an installed server; no global configuration was changed. See [Firebird provider configuration](https://firebirdsql.org/file/documentation/html/en/refdocs/fbconf/firebird-configuration-reference.html) and the installed Delphi 37.0 FireDAC sources.
+## Dependencies
 
-Outstanding acceptance work: production migration deployment; authenticated Customers REST CRUD with ETag/If-Match, pagination, error/correlation middleware; users, roles/RBAC, secure password and session lifecycle, technical logs; API composition/request lifecycle; Customers browse/edit desktop and API client; actual Delphi Designer and palette inspection plus one light/dark runtime evidence set. Existing shell compilation is not CRUD or IDE acceptance. No production/client database was opened, no external repository source was modified, no IDE registry setting was changed, and no tag/release was created.
+Verified: Horse **3.3.16** (commit `1a4157e0897a0d483ce02da1a15cdeff377e737f`,
+MIT); Trysil **v2.1.0** (commit `5db6fdbc37dc446a7bf4c364fd7dda2e9083e92a`,
+BSD-3-Clause); Firebird **5.0.4.1812 x86** official ZIP SHA256
+`e46747ee167fb0b305bf2a7cec70964fa2499f58a7e5f89e64ff0ebac8f4768a`; Rhema VCL
+checkout at tag **v0.1.0**, read as a pinned external dependency and never
+copied into this repository.
+
+Artifacts (ignored): `build/Win32/bin/*.exe`, downloaded runtime in
+`build/firebird-5.0.4-x86`, disposable databases in `build/database-tests`.
+
+## Limits and outstanding gates
+
+- **Visual evidence is not executed.** Designer inspection, palette switching and
+  light/dark screenshots remain the separate final gate; no iterative screenshot
+  loop is used as development validation.
+- TLS termination, cookie/CSRF policy and external network hardening are not
+  implemented; the API binds loopback only and is a demo, not a production
+  service.
+- Linux/other compiler editions are unverified; the blueprint targets Delphi 13
+  Florence Win32 on Windows.
+- The Firebird download is prepared by script and never committed.
+- **No definitive release/tag is published without the owner's authorization.**
+
+Do not state that code is compiled, IDE-validated or production-ready without
+matching host evidence recorded above.

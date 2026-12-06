@@ -1,35 +1,113 @@
 # Getting started
 
-The initial repository is **a checked-in architectural reference, not yet a compiled full application**.
+This repository is a **working Windows demo**, not a scaffold: the Horse API and
+the Rhema VCL desktop compile from these sources, a disposable Firebird 5
+database is created and migrated automatically, and the full validation profile
+runs real tests and a live integration pass. Exact evidence is in
+[validation](validation.md).
 
-## Prepare
+## Prerequisites
+
+- Delphi 13 Florence, Release/Win32 configuration.
+- Windows PowerShell 5.1 (used by the scripts) and Python 3.9+.
+- A separate checkout of [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0).
+  It is consumed as an external dependency; never copy its sources here.
+- Git and network access for the pinned Horse/Trysil/Firebird download.
+
+## 1. Prepare pinned dependencies
 
 ```powershell
-git clone https://github.com/wilsonsantaluz/delphi-ai-blueprint.git
-cd delphi-ai-blueprint
-python scripts/validate.py fast
+powershell -NoProfile -File scripts/prepare-deps.ps1
+```
+
+This fetches the exact Horse 3.3.16 and Trysil v2.1.0 commits and the Firebird
+5.0.4 x86 runtime, verifying checksums. Everything lands in ignored `build/`
+directories. See [dependencies](dependencies.md).
+
+## 2. Build
+
+```powershell
+powershell -NoProfile -File scripts/build.ps1 -Target CoreTests -Run
+powershell -NoProfile -File scripts/build.ps1 -Target PersistenceTests
+powershell -NoProfile -File scripts/build.ps1 -Target HealthApi
+powershell -NoProfile -File scripts/build.ps1 -Target Desktop -RhemaVclRoot C:\Work\rhema-vcl
+```
+
+Outputs go to `build\Win32\bin`. From the Delphi IDE, open the provided
+`Blueprint.groupproj`, which groups the test, persistence, API and desktop
+projects. (The project group is provided as a convenience; only compiler and
+runtime evidence is recorded in [validation](validation.md).)
+
+## 3. Create the demo database and administrator
+
+```powershell
+powershell -NoProfile -File scripts/bootstrap-demo.ps1
+```
+
+The script:
+
+1. creates `build\demo\blueprint-demo.fdb` if absent and applies every versioned
+   migration with checksum verification (idempotent on later runs);
+2. inserts fictional customers and a read-only `readers` role — no real data;
+3. prompts for an administrator login and a password twice (minimum 12
+   characters), then runs the local `--bootstrap` command. There are **no fixed
+   credentials** in the repository; the password is hashed and the environment
+   variable is cleared immediately.
+
+Pass `-AdminLogin name` to skip the login prompt. `-NoSeed` skips fictional data.
+
+## 4. Run the demo
+
+```powershell
+powershell -NoProfile -File scripts/run-demo.ps1
+```
+
+The launcher starts the API on `http://127.0.0.1:8080` (loopback only), waits
+for `/health`, sets `BLUEPRINT_API_URL`, starts the desktop, and stops the API
+when the desktop exits. API logs are written to `build\demo\api.*.log` and the
+database path is printed if startup fails.
+
+Sign in with the administrator you created. Explore the dashboard, Customers,
+Users, Roles, Audit, Technical logs, Settings (theme/palette, persisted per
+user) and About. The desktop only talks to the API; it never opens Firebird.
+
+## 5. Validate
+
+```powershell
+$env:BLUEPRINT_TEST_EXE = (Resolve-Path build\Win32\bin\Blueprint.Tests.exe)
+python scripts/validate.py full
+```
+
+- `fast` — static source, boundary, DFM, icon and generator checks.
+- `regression` — `fast` plus DUnitX.
+- `full` — `regression` plus `scripts/integration.ps1`: disposable Firebird,
+  migrations, bootstrap, 52 live HTTP assertions and desktop launch.
+
+Profiles fail with **NOT VERIFIED** when a required artifact or runtime is
+missing; they never silently pass.
+
+## 6. Use the API directly
+
+See [API contracts](api/contracts.md), the [OpenAPI document](api/openapi.yaml)
+and [usage examples](api/examples.md).
+
+## Module and screen generators
+
+```powershell
 python scripts/new_module.py --name Suppliers --route suppliers --dry-run
+python scripts/new_screen.py --name Suppliers --dry-run
 ```
 
-Install Rhema VCL separately via [upstream installation instructions](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.0/docs/installation.md). Do not copy its sources or register packages over existing RhemAlice installations. Use an isolated IDE profile when appropriate.
+Generators write deterministic skeletons under `src/generated/` and refuse to
+overwrite existing files. Generated code is a starting point, not a registered
+Delphi project.
 
-## Compiling
+## Troubleshooting
 
-Pascal core examples are designed for Delphi 13; they need a Windows Delphi build to verify. There are no compiled `.dproj`, database binaries or executable desktop demo in this initial GitHub scaffold. Before claiming end-to-end functionality, create the project group, pin and build Horse/Trysil, verify Firebird, implement routes and migrations, run DUnitX and execute the Rhema VCL GUI. See [validation](validation.md).
-
-## Module generator
-
-```powershell
-python scripts/new_module.py --name Suppliers --route suppliers
-python scripts/validate.py fast
-```
-
-This creates a bounded module skeleton under `src/generated/` with domain entity, repository interface, use-case contract, controller/view scaffold, route description, and test TODOs. The generated code is **not a finished repository implementation or a registered Delphi IDE project**.
-
-## Existing reference example
-
-`src/domain` and `src/application` provide a Customers entity, repository and transaction interfaces, and a use case exercising validation and optimistic concurrency without binding domain to Horse, Trysil or FireDAC. Adapters are documented in `docs/api` and `docs/architecture/persistence.md`.
-
-## Validate
-
-`fast` performs source/manifest/DFM/static architecture checks. `regression` and `full` never silently pretend to pass absent compiled tests/binaries. Do not run GUI automation or heavy benchmarks for a docs change.
+- **Port 8080 in use** — `scripts/run-demo.ps1 -Port 8090`; the desktop reads
+  `BLUEPRINT_API_URL`, which the launcher sets for you.
+- **Firebird runtime missing** — rerun `scripts/prepare-deps.ps1`.
+- **API exits immediately** — check `build\demo\api.err.log`; `BLUEPRINT_DB` and
+  `BLUEPRINT_FB_CLIENT` must point to the demo database and `fbclient.dll`.
+- **Forgot the administrator password** — delete `build\demo\blueprint-demo.fdb`
+  and rerun `scripts/bootstrap-demo.ps1`; the database is disposable.
