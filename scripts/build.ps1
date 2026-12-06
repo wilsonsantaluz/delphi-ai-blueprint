@@ -1,0 +1,39 @@
+param(
+  [ValidateSet('CoreTests','HealthApi','All')][string]$Target = 'CoreTests',
+  [string]$DelphiRoot = $env:DELPHI_ROOT,
+  [switch]$Run
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$root = Split-Path -Parent $PSScriptRoot
+if (-not $DelphiRoot) {
+  foreach ($k in @('HKCU:\Software\Embarcadero\BDS\37.0','HKLM:\SOFTWARE\WOW6432Node\Embarcadero\BDS\37.0')) {
+    if (Test-Path $k) { $DelphiRoot = (Get-ItemProperty $k).RootDir; break }
+  }
+}
+if (-not $DelphiRoot -or -not (Test-Path (Join-Path $DelphiRoot 'bin\dcc32.exe'))) {
+  throw 'Delphi 13 dcc32 not found. Pass -DelphiRoot.'
+}
+$rsvars = Join-Path $DelphiRoot 'bin\rsvars.bat'
+function BuildProject([string]$path) {
+  $command = "call `"$rsvars`" && msbuild `"$path`" /t:Build /p:Config=Release /p:Platform=Win32 /v:minimal /nologo"
+  & cmd.exe /d /s /c $command
+  if ($LASTEXITCODE -ne 0) { throw "Delphi build failed: $path" }
+}
+$testProject = Join-Path $root 'tests\delphi\Blueprint.Tests.dproj'
+$apiProject = Join-Path $root 'src\api\Blueprint.Api.Server.dproj'
+if ($Target -in @('CoreTests','All')) { BuildProject $testProject }
+if ($Target -in @('HealthApi','All')) {
+  if (-not (Test-Path (Join-Path $root 'build\deps\horse\src\Horse.pas'))) {
+    throw 'Pinned Horse sources unavailable. Run scripts/prepare-deps.ps1 first.'
+  }
+  BuildProject $apiProject
+}
+if ($Run) {
+  if ($Target -notin @('CoreTests','All')) { throw '-Run currently supports CoreTests (API is a long-lived listener).' }
+  $test = Join-Path $root 'build\Win32\bin\Blueprint.Tests.exe'
+  if (-not (Test-Path $test)) { throw "Expected tests executable missing: $test" }
+  & $test
+  if ($LASTEXITCODE -ne 0) { throw "DUnitX tests failed: $LASTEXITCODE" }
+}
+Write-Host "Completed requested build target: $Target. No GUI/IDE verification implied."
