@@ -1,0 +1,22 @@
+name: Static architecture checks
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check source boundaries, DFM structure, icons and generators
+        run: python scripts/validate.py fast
+      - name: Check screen template generator without writing files
+        run: python scripts/new_screen.py --name Suppliers --dry-run
+
+# This workflow performs Python static checks only. It does not compile Delphi,
+# launch a Windows GUI, exercise Horse/Firebird or claim DUnitX coverage.

@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Cheap checks for new text-based VCL CRUD DFM archetypes, not visual tests."""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+BANNED = re.compile(r"(?im)^\s*(?:object|inherited)\s+\w+\s*:\s*(?:TStringGrid|TDBGrid|TListView|TActionList)\b")
+REQUIRED = {
+    "PageBody": "TRhemCard",
+    "ListGrid": "TRhemDataGrid",
+    "EditorCard": "TRhemCard",
+    "ButtonSave": "TRhemButton",
+    "ButtonCancel": "TRhemButton",
+}
+
+def check() -> list[str]:
+    errors = []
+    for path in sorted((ROOT / "src").rglob("*.dfm")):
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            errors.append(f"{path.relative_to(ROOT)}: binary DFM cannot be checked here")
+            continue
+        match = BANNED.search(text)
+        if match:
+            errors.append(f"{path.relative_to(ROOT)}: unsupported legacy control {match.group(0).strip()}")
+        # Only claim mandatory CRUD structure for DFM explicitly designated as CRUD.
+        if not path.name.endswith(".Frame.dfm"):
+            continue
+        for name, typ in REQUIRED.items():
+            if not re.search(rf"(?im)^\s*object\s+{name}\s*:\s*{typ}\b", text):
+                errors.append(f"{path.relative_to(ROOT)}: missing {name}: {typ}")
+        if not re.search(r"(?is)object\s+EditorCard\s*:\s*TRhemCard\b[^\n]*\n(?:(?!\bobject\b).)*?Visible\s*=\s*False", text):
+            errors.append(f"{path.relative_to(ROOT)}: embedded editor must start hidden")
+    return errors
+
+if __name__ == "__main__":
+    results = check()
+    for e in results:
+        print("ERROR:", e, file=sys.stderr)
+    print(f"DFM static checks: {'FAIL' if results else 'PASS'}")
+    raise SystemExit(1 if results else 0)

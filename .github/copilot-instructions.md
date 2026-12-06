@@ -1,0 +1,1 @@
+Follow the canonical [AGENTS.md](../AGENTS.md), then only the task-specific document listed in its routing table. Never preload all documentation or infer compilation from static checks. Rhema VCL icons and components are external. Validate proportionally.

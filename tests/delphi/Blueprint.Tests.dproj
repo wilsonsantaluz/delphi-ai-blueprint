@@ -1,0 +1,20 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{2F79FE85-ABCE-4AB7-BD6B-0A1033D8E165}</ProjectGuid>
+    <ProjectVersion>20.3</ProjectVersion><FrameworkType>VCL</FrameworkType>
+    <MainSource>Blueprint.Tests.dpr</MainSource><AppType>Console</AppType>
+    <Config Condition="'$(Config)'==''">Release</Config>
+    <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    <Base>true</Base><TargetedPlatforms>1</TargetedPlatforms>
+    <DCC_Namespace>System;System.Win;Winapi;Vcl;Data;Xml</DCC_Namespace>
+    <DCC_UnitSearchPath>..\..\src\domain;..\..\src\application;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
+    <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
+    <DCC_DebugInformation>0</DCC_DebugInformation>
+  </PropertyGroup>
+  <ItemGroup>
+    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>
+    <BuildConfiguration Include="Release"><Key>Base</Key></BuildConfiguration>
+  </ItemGroup>
+  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" />
+</Project>
