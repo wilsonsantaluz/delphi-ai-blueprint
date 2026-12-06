@@ -1,6 +1,6 @@
 # Pinned dependencies
 
-Reference platform: Delphi 13 Florence, Windows Win32. Pins below are sourced from the independently verified RhemAlice Food environment but **are not yet compiled by this blueprint**. Lockfiles live in `dependencies/`.
+Reference platform: Delphi 13 Florence, Windows Win32. Horse, Trysil/FireDAC and the Rhema desktop shell have now compiled in this blueprint; exact runtime checks and remaining gaps are in [validation](validation.md). Lockfiles live in `dependencies/`.
 
 | Dependency | Version | Provenance | License |
 |---|---|---|---|

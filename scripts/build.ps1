@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('CoreTests','HealthApi','Desktop','All')][string]$Target = 'CoreTests',
+  [ValidateSet('CoreTests','PersistenceTests','HealthApi','Desktop','All')][string]$Target = 'CoreTests',
   [string]$DelphiRoot = $env:DELPHI_ROOT,
   [string]$RhemaVclRoot = $env:RHEMA_VCL_ROOT,
   [switch]$Run
@@ -25,6 +25,7 @@ $testProject = Join-Path $root 'tests\delphi\Blueprint.Tests.dproj'
 $apiProject = Join-Path $root 'src\api\Blueprint.Api.Server.dproj'
 $desktopProject = Join-Path $root 'src\desktop\Blueprint.Desktop.dproj'
 if ($Target -in @('CoreTests','All')) { BuildProject $testProject }
+if ($Target -eq 'PersistenceTests') { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Persistence.Tests.dproj') }
 if ($Target -in @('HealthApi','All')) {
   if (-not (Test-Path (Join-Path $root 'build\deps\horse\src\Horse.pas'))) {
     throw 'Pinned Horse sources unavailable. Run scripts/prepare-deps.ps1 first.'
@@ -37,8 +38,9 @@ if ($Target -in @('Desktop','All')) {
   BuildProject $desktopProject
 }
 if ($Run) {
-  if ($Target -notin @('CoreTests','All')) { throw '-Run currently supports CoreTests (API is a long-lived listener).' }
+  if ($Target -notin @('CoreTests','PersistenceTests','All')) { throw '-Run supports CoreTests and PersistenceTests.' }
   $test = Join-Path $root 'build\Win32\bin\Blueprint.Tests.exe'
+  if ($Target -eq 'PersistenceTests') { $test = Join-Path $root 'build\Win32\bin\Blueprint.Persistence.Tests.exe' }
   if (-not (Test-Path $test)) { throw "Expected tests executable missing: $test" }
   & $test
   if ($LASTEXITCODE -ne 0) { throw "DUnitX tests failed: $LASTEXITCODE" }

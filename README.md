@@ -6,7 +6,7 @@
 
 An open-source, production-oriented **Delphi 13 VCL + Horse + Trysil + Firebird Embedded** reference architecture. It demonstrates a modular monolith, dependency boundaries, request-scoped persistence, use cases, controllers, desktop MVC, RBAC, audit logs, migrations and token-efficient development workflows.
 
-**Status:** bootstrap repository and reference code. Integration, API execution, database migrations and Delphi builds still require compilation and verification on a Windows Delphi host; see [validation](docs/validation.md). Do not treat the scaffold as a production-ready ERP.
+**Status:** architecture preview with verified Delphi 13 Release/Win32 builds: 20 core tests, 6 real Firebird persistence tests, health-only Horse API and existing desktop shell. Five disposable migration scenarios also pass. Authenticated REST CRUD, users/RBAC and the Customers desktop screen are unfinished; see exact [validation evidence and gaps](docs/validation.md). Do not treat the scaffold as a production-ready ERP.
 
 ## Ecosystem
 
@@ -51,7 +51,7 @@ The direction of *source dependencies* is inward. Infrastructure implements doma
 4. Run low-cost checks with `python scripts/validate.py fast`; create an example module via `python scripts/new_module.py --name Suppliers --route suppliers`.
 5. On a Delphi host, compile domain and application tests first, then integrate the documented API and desktop adapters.
 
-The reference modules deliberately separate **pure Pascal core** from **infrastructure adapters still awaiting host verification**. Executable scenarios must be confirmed in the Windows Delphi environment.
+The pure Pascal core is separate from Infrastructure. The Customers adapter has real FireDAC/Trysil tests with transactional audit and optimistic version checks. The server currently exposes only loopback `/health`; the desktop currently provides a shell. Neither exposes a complete business workflow yet.
 
 ## AI-assisted development
 
