@@ -1,0 +1,12 @@
+# Architecture guardrails
+
+1. `Domain`: entities, value objects, domain exceptions, repository ports. No VCL, FireDAC, Horse, SQL or global connection.
+2. `Application`: use cases, request/response models, transaction port, access-control port. No HTTP response or GUI message boxes.
+3. `Infrastructure`: FireDAC/Trysil repositories, migration runner, security and logging implementations. Never import desktop forms.
+4. `Api`: HTTP adapters, DTO validation, middleware and route registration. No SQL or repository construction.
+5. `Desktop`: VCL forms + Rhema controls. UI state is delegated to a controller; no domain mutation in event handlers.
+6. `Bootstrap`: concrete object ownership, service registration and request scopes. No business rules.
+7. Prefer interfaces at meaningful boundaries; do not add an interface for a private pure function.
+8. Prefer composition and purposeful generic repositories over deep visual inheritance. Do not make a framework with no use case.
+9. All public API errors include request_id; never expose exception stack traces or secret values to end users.
+10. New migrations are additive/versioned; never edit a migration already shipped.
