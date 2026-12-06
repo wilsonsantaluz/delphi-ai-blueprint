@@ -2,6 +2,8 @@
   [Parameter(Mandatory=$true)][string]$FirebirdRoot,
   [Parameter(Mandatory=$true)][string]$Database,
   [string]$MigrationsPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'database\migrations'),
+  # Databases stay inside the workspace build tree, never in a user data area.
+  [string]$DatabaseRoot,
   [switch]$Create
 )
 $ErrorActionPreference = 'Stop'
@@ -10,10 +12,15 @@ $root = Split-Path -Parent $PSScriptRoot
 $isql = Join-Path $FirebirdRoot 'isql.exe'
 if (-not (Test-Path -LiteralPath $isql)) { throw 'Verified Firebird isql.exe required' }
 # This development runner is intentionally confined to disposable workspace DBs.
-$allowed = [IO.Path]::GetFullPath((Join-Path $root 'build\database-tests')) + [IO.Path]::DirectorySeparatorChar
+$buildRoot = [IO.Path]::GetFullPath((Join-Path $root 'build')) + [IO.Path]::DirectorySeparatorChar
+$dbRoot = if ($DatabaseRoot) { $DatabaseRoot } else { Join-Path $root 'build\database-tests' }
+$allowed = [IO.Path]::GetFullPath($dbRoot) + [IO.Path]::DirectorySeparatorChar
+if (-not $allowed.StartsWith($buildRoot, [StringComparison]::OrdinalIgnoreCase)) {
+  throw 'Database root must stay inside the workspace build directory'
+}
 $db = [IO.Path]::GetFullPath($Database)
 if (-not $db.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase) -or $db.Contains("'")) {
-  throw 'Only disposable build/database-tests databases are allowed'
+  throw "Only disposable databases under $dbRoot are allowed"
 }
 New-Item -ItemType Directory -Force $allowed | Out-Null
 function InvokeSql([string]$sql, [switch]$Connect) {
