@@ -3,12 +3,17 @@
 interface
 
 uses System.SysUtils, DUnitX.TestFramework, Blueprint.Domain.Ports,
-  Blueprint.Domain.Entities.Customer, Blueprint.Application.Customers;
+  Blueprint.Domain.Entities.Customer,
+  Blueprint.Application.Authorization,
+  Blueprint.Application.Customers.Types,
+  Blueprint.Application.Customers.CreateCustomer,
+  Blueprint.Application.Customers.UpdateCustomer,
+  Blueprint.Application.Customers.DeleteCustomer;
 
 type
   // A transaction-aware fake: staged state/audit are published only on commit.
   TRequestFake = class(TInterfacedObject, ICustomerRepository, IUnitOfWork,
-    IIdGenerator, IAuthorization, IAuditWriter)
+    IIdGenerator, IIdentityPolicy, IAuditWriter)
   public
     Name, StagedName, Events, StagedEvents, Permission: string;
     Version, StagedVersion, Begins, Commits, Rollbacks, Writes: Integer;
@@ -21,6 +26,8 @@ type
     procedure Commit;
     procedure Rollback;
     function NewId: string;
+    function UserId: string;
+    function IsAuthenticated: Boolean;
     procedure Require(const APermission: string);
     procedure Append(const AAction, AEntityId: string);
   end;
@@ -30,7 +37,9 @@ type
   private
     F: TRequestFake;
     FKeepAlive: IUnitOfWork;
-    U: TCustomersUseCase;
+    FCreate: TCreateCustomer;
+    FUpdate: TUpdateCustomer;
+    FDelete: TDeleteCustomer;
   public
     [Setup] procedure Setup;
     [TearDown] procedure TearDown;
@@ -57,6 +66,10 @@ const Id = '123e4567-e89b-42d3-a456-426614174000';
 
 function TRequestFake.NewId: string;
 begin Result := Id end;
+function TRequestFake.UserId: string;
+begin Result := 'test-actor' end;
+function TRequestFake.IsAuthenticated: Boolean;
+begin Result := True end;
 procedure TRequestFake.Require(const APermission: string);
 begin
   Permission := APermission;
@@ -100,43 +113,62 @@ begin
 end;
 procedure TRequestFake.Append(const AAction, AEntityId: string);
 begin
-  Assert.IsTrue(Active); Assert.AreEqual(Id, AEntityId);
+  Assert.IsTrue(Active);
+  Assert.AreEqual(Id, AEntityId);
   if FailAudit then raise Exception.Create('Audit unavailable');
   StagedEvents := AAction;
 end;
 procedure TCustomersApplicationTests.Setup;
 begin
   F := TRequestFake.Create; FKeepAlive := F;
-  U := TCustomersUseCase.Create(F, F, F, F, F);
+  FCreate := TCreateCustomer.Create(F, F, F, F, F);
+  FUpdate := TUpdateCustomer.Create(F, F, F, F);
+  FDelete := TDeleteCustomer.Create(F, F, F, F);
 end;
 procedure TCustomersApplicationTests.TearDown;
-begin U.Free; FKeepAlive := nil end;
+begin
+  FDelete.Free; FUpdate.Free; FCreate.Free;
+  FKeepAlive := nil;
+end;
+function CreateInput(const AName, AEmail: string): TCreateCustomerInput;
+begin
+  Result.Name := AName; Result.Email := AEmail;
+end;
+function UpdateInput(const AName, AEmail: string; const AVersion: Integer): TUpdateCustomerInput;
+begin
+  Result.Id := Id; Result.Name := AName; Result.Email := AEmail;
+  Result.ExpectedVersion := AVersion;
+end;
+function DeleteInput(const AVersion: Integer): TDeleteCustomerInput;
+begin
+  Result.Id := Id; Result.ExpectedVersion := AVersion;
+end;
 procedure TCustomersApplicationTests.CreateCommitsCustomerAndAudit;
 var R: TCustomerResult;
 begin
-  R := U.CreateCustomer('Ada', '');
+  R := FCreate.Execute(CreateInput('Ada', ''));
   Assert.AreEqual(Id, R.Id); Assert.AreEqual(1, R.Version);
   Assert.AreEqual('Ada', F.Name); Assert.AreEqual('customers.created', F.Events);
   Assert.AreEqual(1, F.Commits); Assert.AreEqual(0, F.Rollbacks);
 end;
 procedure TCustomersApplicationTests.InvalidCreateNeverBegins;
 begin
-  Assert.WillRaise(procedure begin U.CreateCustomer(' ', '') end, EDomainValidation);
+  Assert.WillRaise(procedure begin FCreate.Execute(CreateInput(' ', '')) end, EDomainValidation);
   Assert.AreEqual(0, F.Begins); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.DeniedWriteNeverBegins;
 begin
   F.Denied := True;
-  Assert.WillRaise(procedure begin U.CreateCustomer('Ada', '') end, EPermissionDenied);
-  Assert.WillRaise(procedure begin U.UpdateCustomer(Id, 'Ada', '', 1) end, EPermissionDenied);
-  Assert.WillRaise(procedure begin U.DeleteCustomer(Id, 1) end, EPermissionDenied);
+  Assert.WillRaise(procedure begin FCreate.Execute(CreateInput('Ada', '')) end, EPermissionDenied);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Ada', '', 1)) end, EPermissionDenied);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, EPermissionDenied);
   Assert.AreEqual(0, F.Begins); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.UpdateIncrementsVersion;
 var R: TCustomerResult;
 begin
   F.Name := 'Ada'; F.Version := 1;
-  R := U.UpdateCustomer(Id, 'Grace', '', 1);
+  R := FUpdate.Execute(UpdateInput('Grace', '', 1));
   Assert.AreEqual(2, R.Version); Assert.AreEqual(2, F.Version);
   Assert.AreEqual('Grace', F.Name); Assert.AreEqual('customers.updated', F.Events);
   Assert.AreEqual(1, F.Commits);
@@ -144,64 +176,65 @@ end;
 procedure TCustomersApplicationTests.StaleVersionRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 2;
-  Assert.WillRaise(procedure begin U.UpdateCustomer(Id, 'Grace', '', 1) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
   Assert.AreEqual('Ada', F.Name);
 end;
 procedure TCustomersApplicationTests.ConcurrentWriteRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 1; F.Race := True;
-  Assert.WillRaise(procedure begin U.UpdateCustomer(Id, 'Grace', '', 1) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(1, F.Version);
 end;
 procedure TCustomersApplicationTests.MissingCustomerRollsBack;
 begin
-  Assert.WillRaise(procedure begin U.UpdateCustomer(Id, 'Grace', '', 1) end, ECustomerNotFound);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerNotFound);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Commits);
 end;
 procedure TCustomersApplicationTests.AuditFailureRollsBackCustomer;
 begin
   F.FailAudit := True;
-  Assert.WillRaise(procedure begin U.CreateCustomer('Ada', '') end, Exception);
+  Assert.WillRaise(procedure begin FCreate.Execute(CreateInput('Ada', '')) end, Exception);
   Assert.AreEqual(0, F.Version); Assert.AreEqual('', F.Events);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Commits);
 end;
 procedure TCustomersApplicationTests.DeleteCommitsAndUsesDeletePermission;
 begin
   F.Name := 'Ada'; F.Version := 1;
-  U.DeleteCustomer(Id, 1);
+  FDelete.Execute(DeleteInput(1));
   Assert.AreEqual('customers.delete', F.Permission);
   Assert.AreEqual('customers.deleted', F.Events); Assert.AreEqual(0, F.Version);
   Assert.AreEqual(1, F.Commits);
 end;
 procedure TCustomersApplicationTests.MissingVersionNeverBegins;
 begin
-  Assert.WillRaise(procedure begin U.UpdateCustomer(Id, 'Ada', '', 0) end, EDomainValidation);
-  Assert.WillRaise(procedure begin U.DeleteCustomer(Id, 0) end, EDomainValidation);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Ada', '', 0)) end, EDomainValidation);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(0)) end, EDomainValidation);
   Assert.AreEqual(0, F.Begins);
 end;
 procedure TCustomersApplicationTests.DeleteMissingCustomerRollsBack;
 begin
-  Assert.WillRaise(procedure begin U.DeleteCustomer(Id, 1) end, ECustomerNotFound);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, ECustomerNotFound);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.DeleteStaleVersionRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 2;
-  Assert.WillRaise(procedure begin U.DeleteCustomer(Id, 1) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, ECustomerVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.RequestScopesAreIndependent;
-var Other: TRequestFake; Keep: IUnitOfWork; OtherUseCase: TCustomersUseCase;
+var Other: TRequestFake; Keep: IUnitOfWork;
+  OtherCreate: TCreateCustomer;
 begin
   Other := TRequestFake.Create; Keep := Other;
-  OtherUseCase := TCustomersUseCase.Create(Other, Other, Other, Other, Other);
+  OtherCreate := TCreateCustomer.Create(Other, Other, Other, Other, Other);
   try
-    U.CreateCustomer('Ada', ''); Other.FailAudit := True;
-    Assert.WillRaise(procedure begin OtherUseCase.CreateCustomer('Grace', '') end, Exception);
+    FCreate.Execute(CreateInput('Ada', '')); Other.FailAudit := True;
+    Assert.WillRaise(procedure begin OtherCreate.Execute(CreateInput('Grace', '')) end, Exception);
     Assert.AreEqual('Ada', F.Name); Assert.AreEqual(1, F.Commits);
     Assert.AreEqual(0, Other.Version); Assert.AreEqual(1, Other.Rollbacks);
-  finally OtherUseCase.Free; Keep := nil end;
+  finally OtherCreate.Free; Keep := nil end;
 end;
 
 initialization

@@ -5,7 +5,24 @@ interface
 uses
   System.SysUtils, System.DateUtils, System.Generics.Collections, DUnitX.TestFramework,
   Blueprint.Domain.Ports, Blueprint.Domain.Management,
-  Blueprint.Application.Administration;
+  Blueprint.Application.Authorization,
+  Blueprint.Application.Authentication.Types,
+  Blueprint.Application.Authentication.Login,
+  Blueprint.Application.Authentication.Authenticate,
+  Blueprint.Application.Authentication.Logout,
+  Blueprint.Application.Bootstrap.BootstrapAdministrator,
+  Blueprint.Application.Users.Types,
+  Blueprint.Application.Users.CreateUser,
+  Blueprint.Application.Users.UpdateUser,
+  Blueprint.Application.Users.DeleteUser,
+  Blueprint.Application.Users.ListUsers,
+  Blueprint.Application.Roles.Types,
+  Blueprint.Application.Roles.CreateRole,
+  Blueprint.Application.Roles.DeleteRole,
+  Blueprint.Application.Preferences.Types,
+  Blueprint.Application.Preferences.GetPreferences,
+  Blueprint.Application.Preferences.SavePreferences,
+  Blueprint.Application.Dashboard.GetDashboard;
 
 type
   TRolesFake = class(TInterfacedObject, IRoleRepository)
@@ -88,11 +105,6 @@ type
     function Dashboard: TDashboardDto;
   end;
 
-  TCustomerQueriesFake = class(TInterfacedObject, ICustomerQueries)
-  public
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerDto>;
-  end;
-
   TPreferencesFake = class(TInterfacedObject, IUserPreferencesRepository)
   public
     Items: TDictionary<string, TPreferencesDto>;
@@ -111,13 +123,23 @@ type
     FWork: TWorkFake;
     FPasswords: TPasswordsFake;
     FObservability: TObservabilityFake;
-    FQueries: TCustomerQueriesFake;
     FPreferences: TPreferencesFake;
-    FAdmin: TAdministration;
-    FAuth: TAuthentication;
+    FPolicy: IIdentityPolicy;
+    FCreateUser: TCreateUser;
+    FUpdateUser: TUpdateUser;
+    FDeleteUser: TDeleteUser;
+    FListUsers: TListUsers;
+    FCreateRole: TCreateRole;
+    FDeleteRole: TDeleteRole;
+    FLogin: TLogin;
+    FAuthenticate: TAuthenticate;
+    FLogout: TLogout;
+    FGetPreferences: TGetPreferences;
+    FSavePreferences: TSavePreferences;
+    FGetDashboard: TGetDashboard;
     function IdentityWith(const Permissions: array of string): TIdentity;
     function AnonymousIdentity: TIdentity;
-    function BuildAdmin(const Identity: TIdentity): TAdministration;
+    function Policy(const Identity: TIdentity): IIdentityPolicy;
     procedure Grant(const AccountId, Login, Password, RoleCode: string;
       const Permissions: array of string);
   public
@@ -149,6 +171,61 @@ const
   ActorId = '11111111-1111-4111-8111-111111111111';
   RoleId = '22222222-2222-4222-8222-222222222222';
   OtherId = '33333333-3333-4333-8333-333333333333';
+
+function LoginInput(const ALogin, APassword: string): TLoginInput;
+begin
+  Result.Login := ALogin;
+  Result.Password := APassword;
+end;
+
+function CreateUserInput(const ALogin, ADisplayName, APassword: string):
+  TCreateUserInput;
+begin
+  Result.Login := ALogin;
+  Result.DisplayName := ADisplayName;
+  Result.Active := True;
+  Result.RoleIds := [];
+  Result.Password := APassword;
+end;
+
+function UpdateUserInput(const AId, ALogin, ADisplayName: string;
+  const ARoleIds: TArray<string>; const APassword: string;
+  const AVersion: Integer): TUpdateUserInput;
+begin
+  Result.Id := AId;
+  Result.Login := ALogin;
+  Result.DisplayName := ADisplayName;
+  Result.Active := True;
+  Result.RoleIds := ARoleIds;
+  Result.Password := APassword;
+  Result.ExpectedVersion := AVersion;
+end;
+
+function CreateRoleInput(const ACode, ADisplayName: string;
+  const APermissions: TArray<string>): TCreateRoleInput;
+begin
+  Result.Code := ACode;
+  Result.DisplayName := ADisplayName;
+  Result.Permissions := APermissions;
+end;
+
+function DeleteRoleInput(const AId: string; const AVersion: Integer): TDeleteRoleInput;
+begin
+  Result.Id := AId;
+  Result.ExpectedVersion := AVersion;
+end;
+
+function DeleteUserInput(const AId: string; const AVersion: Integer): TDeleteUserInput;
+begin
+  Result.Id := AId;
+  Result.ExpectedVersion := AVersion;
+end;
+
+function SavePreferencesInput(const AThemeMode, APalette: string): TSavePreferencesInput;
+begin
+  Result.ThemeMode := AThemeMode;
+  Result.Palette := APalette;
+end;
 
 { TRolesFake }
 
@@ -361,11 +438,6 @@ begin Result := []; Total := 0 end;
 function TObservabilityFake.Dashboard: TDashboardDto;
 begin Result.Customers := 0; Result.Users := 0; Result.Roles := 0; Result.AuditEvents := 0 end;
 
-{ TCustomerQueriesFake }
-
-function TCustomerQueriesFake.List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerDto>;
-begin Result := []; Total := 0 end;
-
 { TPreferencesFake }
 
 constructor TPreferencesFake.Create;
@@ -398,12 +470,9 @@ end;
 function TManagementTests.AnonymousIdentity: TIdentity;
 begin Result := Default(TIdentity) end;
 
-function TManagementTests.BuildAdmin(const Identity: TIdentity): TAdministration;
-var Access: IAuthorization;
+function TManagementTests.Policy(const Identity: TIdentity): IIdentityPolicy;
 begin
-  Access := TIdentityPolicy.Create(Identity);
-  Result := TAdministration.Create(FAccounts, FRoles, FSessions, FObservability,
-    FQueries, FPreferences, FWork, FWork, Access, FPasswords, Identity.UserId);
+  Result := TIdentityPolicy.Create(Identity);
 end;
 
 procedure TManagementTests.Grant(const AccountId, Login, Password, RoleCode: string;
@@ -433,30 +502,54 @@ begin
   FWork := TWorkFake.Create;
   FPasswords := TPasswordsFake.Create;
   FObservability := TObservabilityFake.Create;
-  FQueries := TCustomerQueriesFake.Create;
   FPreferences := TPreferencesFake.Create;
-  FAdmin := BuildAdmin(IdentityWith(['customers.read', 'customers.write',
+  FPolicy := Policy(IdentityWith(['customers.read', 'customers.write',
     'customers.delete', 'users.manage', 'roles.manage', 'audit.read', 'logs.read',
     'dashboard.read']));
-  FAuth := TAuthentication.Create(FAccounts, FSessions, FWork, FPasswords, 'hash:dummy');
+  FCreateUser := TCreateUser.Create(FAccounts, FRoles, FWork, FWork, FPolicy,
+    FPasswords, FObservability);
+  FUpdateUser := TUpdateUser.Create(FAccounts, FRoles, FSessions, FWork, FPolicy,
+    FPasswords, FObservability);
+  FDeleteUser := TDeleteUser.Create(FAccounts, FWork, FPolicy, FObservability);
+  FListUsers := TListUsers.Create(FAccounts, FWork, FPolicy);
+  FCreateRole := TCreateRole.Create(FRoles, FWork, FWork, FPolicy, FObservability);
+  FDeleteRole := TDeleteRole.Create(FRoles, FWork, FPolicy, FObservability);
+  FLogin := TLogin.Create(FAccounts, FSessions, FWork, FPasswords, 'hash:dummy');
+  FAuthenticate := TAuthenticate.Create(FSessions, FWork, FPasswords);
+  FLogout := TLogout.Create(FSessions, FWork, FPasswords);
+  FGetPreferences := TGetPreferences.Create(FPreferences, FWork, FPolicy);
+  FSavePreferences := TSavePreferences.Create(FPreferences, FWork, FPolicy);
+  FGetDashboard := TGetDashboard.Create(FObservability, FWork, FPolicy);
 end;
 
 procedure TManagementTests.TearDown;
 begin
-  FAuth.Free;
-  FAdmin.Free;
+  FGetDashboard.Free;
+  FSavePreferences.Free;
+  FGetPreferences.Free;
+  FLogout.Free;
+  FAuthenticate.Free;
+  FLogin.Free;
+  FDeleteRole.Free;
+  FCreateRole.Free;
+  FListUsers.Free;
+  FDeleteUser.Free;
+  FUpdateUser.Free;
+  FCreateUser.Free;
+  FPolicy := nil;
   // The fakes are owned by the interfaces held by the objects above.
   FWork := nil; FPasswords := nil; FObservability := nil;
-  FQueries := nil; FPreferences := nil;
+  FPreferences := nil;
   FSessions := nil; FAccounts := nil; FRoles := nil;
 end;
 
 procedure TManagementTests.BootstrapCreatesAdministratorAndRole;
-var Bootstrap: TAdministration;
+var Bootstrap: TBootstrapAdministrator;
 begin
-  Bootstrap := BuildAdmin(AnonymousIdentity);
+  Bootstrap := TBootstrapAdministrator.Create(FAccounts, FRoles, FWork, FWork,
+    FPasswords, FObservability);
   try
-    Bootstrap.BootstrapAdmin('root', 'Secret-Password-1');
+    Bootstrap.Execute('root', 'Secret-Password-1');
   finally Bootstrap.Free end;
   Assert.AreEqual(1, FAccounts.Count);
   Assert.AreEqual(1, FRoles.Items.Count);
@@ -466,12 +559,13 @@ begin
 end;
 
 procedure TManagementTests.BootstrapRefusesWhenUsersExist;
-var Bootstrap: TAdministration;
+var Bootstrap: TBootstrapAdministrator;
 begin
   Grant(ActorId, 'root', 'Secret-Password-1', 'operator', ['customers.read']);
-  Bootstrap := BuildAdmin(AnonymousIdentity);
+  Bootstrap := TBootstrapAdministrator.Create(FAccounts, FRoles, FWork, FWork,
+    FPasswords, FObservability);
   try
-    Assert.WillRaise(procedure begin Bootstrap.BootstrapAdmin('other', 'Secret-Password-1') end,
+    Assert.WillRaise(procedure begin Bootstrap.Execute('other', 'Secret-Password-1') end,
       EDomainValidation);
   finally Bootstrap.Free end;
   Assert.AreEqual(1, FAccounts.Count);
@@ -479,14 +573,16 @@ end;
 
 procedure TManagementTests.LoginRejectsUnknownUser;
 begin
-  Assert.WillRaise(procedure begin FAuth.Login('ghost', 'whatever') end, EAuthentication);
+  Assert.WillRaise(procedure begin FLogin.Execute(LoginInput('ghost', 'whatever')) end,
+    EAuthentication);
   Assert.AreEqual(0, FSessions.Rows.Count);
 end;
 
 procedure TManagementTests.LoginRejectsWrongPassword;
 begin
   Grant(ActorId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
-  Assert.WillRaise(procedure begin FAuth.Login('ada', 'Wrong-Password-1') end, EAuthentication);
+  Assert.WillRaise(procedure begin
+    FLogin.Execute(LoginInput('ada', 'Wrong-Password-1')) end, EAuthentication);
   Assert.AreEqual(0, FSessions.Rows.Count);
 end;
 
@@ -497,14 +593,15 @@ begin
   Account := FAccounts.Items[0];
   Account.Active := False;
   FAccounts.Items[0] := Account;
-  Assert.WillRaise(procedure begin FAuth.Login('ada', 'Secret-Password-1') end, EAuthentication);
+  Assert.WillRaise(procedure begin
+    FLogin.Execute(LoginInput('ada', 'Secret-Password-1')) end, EAuthentication);
 end;
 
 procedure TManagementTests.LoginIssuesSessionWithPermissions;
-var Session: TSessionDto;
+var Session: TLoginResult;
 begin
   Grant(ActorId, 'ada', 'Secret-Password-1', 'operator', ['customers.read', 'customers.write']);
-  Session := FAuth.Login('ada', 'Secret-Password-1');
+  Session := FLogin.Execute(LoginInput('ada', 'Secret-Password-1'));
   Assert.AreEqual(64, Length(Session.Token));
   Assert.AreEqual(ActorId, Session.Identity.UserId);
   Assert.AreEqual(2, Length(Session.Identity.Permissions));
@@ -513,119 +610,128 @@ begin
 end;
 
 procedure TManagementTests.SessionExpiryAndRevocationAreEnforced;
-var Session: TSessionDto; Row: TSessionRow;
+var Session: TLoginResult; Row: TSessionRow;
 begin
   Grant(ActorId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
-  Session := FAuth.Login('ada', 'Secret-Password-1');
-  Assert.AreEqual(ActorId, FAuth.Authenticate(Session.Token).UserId);
-  Assert.WillRaise(procedure begin FAuth.Authenticate('short') end, EAuthentication);
-  Assert.WillRaise(procedure begin FAuth.Authenticate(StringOfChar('b', 64)) end, EAuthentication);
+  Session := FLogin.Execute(LoginInput('ada', 'Secret-Password-1'));
+  Assert.AreEqual(ActorId, FAuthenticate.Execute(Session.Token).UserId);
+  Assert.WillRaise(procedure begin FAuthenticate.Execute('short') end, EAuthentication);
+  Assert.WillRaise(procedure begin
+    FAuthenticate.Execute(StringOfChar('b', 64)) end, EAuthentication);
   Row := FSessions.Rows[Session.Token];
-  Row.ExpiresAt := Now - 1;
-  Assert.WillRaise(procedure begin FAuth.Authenticate(Session.Token) end, EAuthentication);
-  Row.ExpiresAt := Now + 1;
+  Row.ExpiresAt := TTimeZone.Local.ToUniversalTime(Now) - 1;
+  Assert.WillRaise(procedure begin FAuthenticate.Execute(Session.Token) end, EAuthentication);
+  Row.ExpiresAt := TTimeZone.Local.ToUniversalTime(Now) + 1;
   Row.Revoked := True;
-  Assert.WillRaise(procedure begin FAuth.Authenticate(Session.Token) end, EAuthentication);
+  Assert.WillRaise(procedure begin FAuthenticate.Execute(Session.Token) end, EAuthentication);
 end;
 
 procedure TManagementTests.LogoutRevokesSession;
-var Session: TSessionDto;
+var Session: TLoginResult;
 begin
   Grant(ActorId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
-  Session := FAuth.Login('ada', 'Secret-Password-1');
-  FAuth.Logout(Session.Token);
-  Assert.WillRaise(procedure begin FAuth.Authenticate(Session.Token) end, EAuthentication);
+  Session := FLogin.Execute(LoginInput('ada', 'Secret-Password-1'));
+  FLogout.Execute(Session.Token);
+  Assert.WillRaise(procedure begin FAuthenticate.Execute(Session.Token) end, EAuthentication);
 end;
 
 procedure TManagementTests.EmptyIdentityIsUnauthenticated;
-var Anonymous: TAdministration; Q: TPageQuery; Total: Integer;
+var Anonymous: TListUsers; Q: TPageQuery;
 begin
-  Anonymous := BuildAdmin(AnonymousIdentity);
+  Anonymous := TListUsers.Create(FAccounts, FWork, Policy(AnonymousIdentity));
   try
     Q.Page := 1; Q.PageSize := 20;
-    Assert.WillRaise(procedure begin Anonymous.Users(Q, Total) end, EAuthentication);
+    Assert.WillRaise(procedure begin Anonymous.Execute(Q) end, EAuthentication);
   finally Anonymous.Free end;
 end;
 
 procedure TManagementTests.MissingPermissionIsDenied;
-var Limited: TAdministration; Q: TPageQuery; Total: Integer;
+var Limited: IIdentityPolicy; Users: TListUsers; Remove: TDeleteUser;
+  Dashboard: TGetDashboard; Q: TPageQuery;
 begin
-  Limited := BuildAdmin(IdentityWith(['dashboard.read']));
+  Limited := Policy(IdentityWith(['dashboard.read']));
+  Users := TListUsers.Create(FAccounts, FWork, Limited);
+  Remove := TDeleteUser.Create(FAccounts, FWork, Limited, FObservability);
+  Dashboard := TGetDashboard.Create(FObservability, FWork, Limited);
   try
     Q.Page := 1; Q.PageSize := 20;
-    Assert.WillRaise(procedure begin Limited.Users(Q, Total) end, EPermissionDenied);
-    Assert.WillRaise(procedure begin Limited.DeleteUser(OtherId, 1) end, EPermissionDenied);
-    Limited.Dashboard;
-  finally Limited.Free end;
+    Assert.WillRaise(procedure begin Users.Execute(Q) end, EPermissionDenied);
+    Assert.WillRaise(procedure begin Remove.Execute(DeleteUserInput(OtherId, 1)) end,
+      EPermissionDenied);
+    Dashboard.Execute;
+  finally
+    Dashboard.Free; Remove.Free; Users.Free;
+  end;
 end;
 
 procedure TManagementTests.SaveUserRequiresPasswordForNewAccount;
-var NewUser: TAccountDto;
 begin
-  NewUser.Login := 'new'; NewUser.DisplayName := 'New'; NewUser.Active := True; NewUser.RoleIds := [];
-  Assert.WillRaise(procedure begin FAdmin.SaveUser(NewUser, '', 0) end, EDomainValidation);
+  Assert.WillRaise(procedure begin
+    FCreateUser.Execute(CreateUserInput('new', 'New', '')) end, EDomainValidation);
   Assert.AreEqual(0, FAccounts.Count);
 end;
 
 procedure TManagementTests.SaveUserRefusesSelfEdit;
-var SelfAccount: TAccountDto;
 begin
-  SelfAccount.Id := ActorId; SelfAccount.Login := 'me'; SelfAccount.DisplayName := 'Me';
-  SelfAccount.Active := True;
-  Assert.WillRaise(procedure begin FAdmin.SaveUser(SelfAccount, 'Secret-Password-1', 1) end,
-    EDomainValidation);
+  Assert.WillRaise(procedure begin
+    FUpdateUser.Execute(UpdateUserInput(ActorId, 'me', 'Me', [], 'Secret-Password-1', 1))
+    end, EDomainValidation);
 end;
 
 procedure TManagementTests.SaveUserUpdateVersionsAndRevokesSessions;
-var NewUser, Saved: TAccountDto; Session: TSessionDto;
+var Saved: TAccountDto; Session: TLoginResult; Input: TUpdateUserInput;
 begin
   Grant(OtherId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
-  Session := FAuth.Login('ada', 'Secret-Password-1');
-  NewUser.Id := OtherId; NewUser.Login := 'ada'; NewUser.DisplayName := 'Ada Lovelace';
-  NewUser.Active := True; NewUser.RoleIds := [RoleId];
-  Saved := FAdmin.SaveUser(NewUser, '', 1);
+  Session := FLogin.Execute(LoginInput('ada', 'Secret-Password-1'));
+  Input := UpdateUserInput(OtherId, 'ada', 'Ada Lovelace', [RoleId], '', 1);
+  Saved := FUpdateUser.Execute(Input);
   Assert.AreEqual(2, Saved.Version);
   Assert.AreEqual('Ada Lovelace', FAccounts.Items[0].DisplayName);
   Assert.IsTrue(FSessions.Rows[Session.Token].Revoked);
-  Assert.WillRaise(procedure begin FAdmin.SaveUser(NewUser, '', 1) end, EResourceVersion);
+  Assert.WillRaise(procedure begin FUpdateUser.Execute(Input) end, EResourceVersion);
 end;
 
 procedure TManagementTests.BuiltInAdministratorRoleIsProtected;
 var Role: TRoleDto;
 begin
-  Role.Code := 'administrator'; Role.DisplayName := 'Administrator';
+  Assert.WillRaise(procedure begin
+    FCreateRole.Execute(CreateRoleInput('administrator', 'Administrator',
+      ['customers.read'])) end, EDomainValidation);
+  Role.Id := RoleId; Role.Code := 'administrator'; Role.DisplayName := 'Administrator';
   Role.Permissions := ['customers.read']; Role.Version := 1;
-  Assert.WillRaise(procedure begin FAdmin.SaveRole(Role, 0) end, EDomainValidation);
-  Role.Id := RoleId;
   FRoles.Insert(Role);
-  Assert.WillRaise(procedure begin FAdmin.DeleteRole(RoleId, 1) end, EDomainValidation);
+  Assert.WillRaise(procedure begin
+    FDeleteRole.Execute(DeleteRoleInput(RoleId, 1)) end, EDomainValidation);
   Assert.AreEqual(1, FRoles.Items.Count);
 end;
 
 procedure TManagementTests.PreferencesRequireActorAndValidate;
-var Anonymous: TAdministration; Value: TPreferencesDto;
+var Anonymous: IIdentityPolicy; Load: TGetPreferences; Save: TSavePreferences;
 begin
-  Anonymous := BuildAdmin(AnonymousIdentity);
+  Anonymous := Policy(AnonymousIdentity);
+  Load := TGetPreferences.Create(FPreferences, FWork, Anonymous);
+  Save := TSavePreferences.Create(FPreferences, FWork, Anonymous);
   try
-    Value.ThemeMode := 'dark'; Value.Palette := 'graphite';
-    Assert.WillRaise(procedure begin Anonymous.SavePreferences(Value) end, EAuthentication);
-    Assert.WillRaise(procedure begin Anonymous.Preferences end, EAuthentication);
-  finally Anonymous.Free end;
-  Value.ThemeMode := 'neon'; Value.Palette := 'sage-green';
-  Assert.WillRaise(procedure begin FAdmin.SavePreferences(Value) end, EDomainValidation);
-  Value.ThemeMode := 'dark'; Value.Palette := 'unknown';
-  Assert.WillRaise(procedure begin FAdmin.SavePreferences(Value) end, EDomainValidation);
+    Assert.WillRaise(procedure begin
+      Save.Execute(SavePreferencesInput('dark', 'graphite')) end, EAuthentication);
+    Assert.WillRaise(procedure begin Load.Execute end, EAuthentication);
+  finally Save.Free; Load.Free end;
+  Assert.WillRaise(procedure begin
+    FSavePreferences.Execute(SavePreferencesInput('neon', 'sage-green')) end,
+    EDomainValidation);
+  Assert.WillRaise(procedure begin
+    FSavePreferences.Execute(SavePreferencesInput('dark', 'unknown')) end,
+    EDomainValidation);
 end;
 
 procedure TManagementTests.PreferencesRoundTrip;
-var Value, Loaded: TPreferencesDto;
+var Value, Loaded: TPreferencesResult;
 begin
-  Value := FAdmin.Preferences;
+  Value := FGetPreferences.Execute;
   Assert.AreEqual('light', Value.ThemeMode);
   Assert.AreEqual('sage-green', Value.Palette);
-  Value.ThemeMode := 'dark'; Value.Palette := 'burgundy';
-  FAdmin.SavePreferences(Value);
-  Loaded := FAdmin.Preferences;
+  FSavePreferences.Execute(SavePreferencesInput('dark', 'burgundy'));
+  Loaded := FGetPreferences.Execute;
   Assert.AreEqual('dark', Loaded.ThemeMode);
   Assert.AreEqual('burgundy', Loaded.Palette);
 end;

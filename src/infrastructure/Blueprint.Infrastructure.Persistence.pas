@@ -57,6 +57,9 @@ uses FireDAC.Stan.Option, FireDAC.Stan.Param, FireDAC.ConsoleUI.Wait, FireDAC.Ph
 type
   [TTable('CUSTOMERS')]
   [TSequence('SEQ_CUSTOMERS')]
+  // FRowId is only referenced through the Trysil attributes: it maps the
+  // technical primary key, which must never be exposed outside persistence.
+  {$HINTS OFF}
   TCustomerRow = class
   private
     [TPrimaryKey] [TColumn('ROWID')]
@@ -70,6 +73,7 @@ type
     [TColumn('VERSION')]
     FVersion: Integer;
   end;
+  {$HINTS ON}
 
 procedure ConfigurePersistence(const AName, ADatabase, AVendorLib: string);
 var Params: TStringList;

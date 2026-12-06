@@ -30,11 +30,6 @@ type
     function NewId: string;
   end;
 
-  IAuthorization = interface
-    ['{B6DB177D-BF3F-43F8-8F7C-1CF0F6216D27}']
-    procedure Require(const APermission: string);
-  end;
-
   IAuditWriter = interface
     ['{E18A86CC-4C41-4B44-92CE-4B76656C0737}']
     procedure Append(const AAction, AEntityId: string);
