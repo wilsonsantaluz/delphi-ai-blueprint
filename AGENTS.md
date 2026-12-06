@@ -14,6 +14,8 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 
 ## Mandatory structure
 
+- The normative implementation contract is docs/architecture/implementation-contract.md; read the relevant section before implementing a module. Folder names alone never satisfy architecture. Use typed DTOs and services; JSON only in transport/serialization/grid adapters. Follow the reference module, not legacy aggregate units.
+
 - One screen per module: TFrame or TForm with its own PAS/DFM pair and dedicated Controller.pas. All fixed visual controls are serialized in DFM; runtime creation is limited to genuinely data-driven content. Main only hosts/navigation. No aggregate Screens or Controllers units.
 - Controllers own UI state, commands and API orchestration; views only bind/render and forward events. No HTTP client in views. Reuse shared DFM base frames only for common layout.
 - Application: one explicit use-case class/unit per business operation (CreateCustomer, UpdateCustomer, ListCustomers, etc.), injected ports, Execute method. No cross-module Administration facade owning business operations. API handlers delegate to use cases; bootstrap wires dependencies.
@@ -31,9 +33,9 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 
 | Work | Read only |
 |---|---|
-| Domain/use case | docs/architecture/overview.md, docs/standards/architecture-rules.md, docs/use-cases/customers.md |
-| New endpoint | docs/api/contracts.md, docs/architecture/persistence.md |
-| New VCL CRUD screen | docs/standards/desktop-crud-lifecycle.md, docs/standards/desktop-design-system.md |
+| Domain/use case | docs/architecture/implementation-contract.md (domain/application), docs/use-cases/customers.md |
+| New endpoint | docs/architecture/implementation-contract.md (transport), docs/api/contracts.md |
+| New VCL CRUD screen | docs/architecture/implementation-contract.md (desktop), docs/standards/desktop-crud-lifecycle.md, docs/standards/desktop-design-system.md |
 | Theme/control | Rhema VCL upstream docs and source relevant to control |
 | Dependency/build | docs/dependencies.md, docs/validation.md |
 | Add module | docs/ai/workflow.md, templates/module/README.md |
