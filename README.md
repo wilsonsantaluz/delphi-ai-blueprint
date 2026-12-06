@@ -2,62 +2,103 @@
 
 **Build better Delphi applications. Spend fewer tokens.**
 
-![Status: architecture preview](https://img.shields.io/badge/status-architecture%20preview-64748b) [![Delphi 13](https://img.shields.io/badge/Delphi-13%20Florence-0f766e)](https://www.embarcadero.com/products/delphi) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Status: working demo](https://img.shields.io/badge/status-working%20demo-0f766e) [![Delphi 13](https://img.shields.io/badge/Delphi-13%20Florence-0f766e)](https://www.embarcadero.com/products/delphi) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-An open-source, production-oriented **Delphi 13 VCL + Horse + Trysil + Firebird Embedded** reference architecture. It demonstrates a modular monolith, dependency boundaries, request-scoped persistence, use cases, controllers, desktop MVC, RBAC, audit logs, migrations and token-efficient development workflows.
+An open-source reference application for **Delphi 13 VCL + Horse + Trysil + Firebird 5 Embedded + Rhema VCL**. It demonstrates a modular monolith with request-scoped persistence, use cases, REST controllers, desktop MVC, RBAC, audit and technical logs, versioned migrations, optimistic concurrency and token-efficient agent workflows.
 
-**Status:** bootstrap repository and reference code. Integration, API execution, database migrations and Delphi builds still require compilation and verification on a Windows Delphi host; see [validation](docs/validation.md). Do not treat the scaffold as a production-ready ERP.
+**Status:** a working Windows demo, not a production ERP. Delphi 13 Release/Win32 builds, **38** DUnitX core tests, **6** real Firebird persistence tests, **5** migration scenarios, and **52** live API integration assertions all pass on the recorded host; `python scripts/validate.py full` exits 0. Visual evidence (Designer, palettes, light/dark screenshots) is the remaining separate gate. See [validation evidence and limits](docs/validation.md). No definitive release has been published.
 
-## Ecosystem
+## What the demo does
 
-- [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0): independent, MIT-licensed Delphi VCL component library. **Use it as an external dependency; do not copy its sources.**
-- **Delphi AI Blueprint**: architectural conventions, executable module examples and development tooling.
-- Your application: customize domain, screens, integrations and deployment.
+- Secure login with hashed passwords, expiring/revocable sessions and login throttling. No fixed credentials: the first administrator is bootstrapped locally from operator-supplied secrets.
+- Deny-by-default RBAC over customers, users, roles, audit, technical logs and dashboard; a read-only `readers` role ships in the demo seed.
+- Customers CRUD from both the desktop and the API, with ETag/If-Match optimistic concurrency (`428`/`412`), duplicate detection (`409`), pagination, search and whitelisted sorting.
+- Users and roles administration, append-only audit trail, technical log with correlation IDs, dashboard counters.
+- Per-user theme mode and palette persisted through the API (`light`/`dark` × five Rhema palettes).
+- Deterministic module/screen generators that refuse silent overwrites.
 
-## Reference architecture
+## Quick start
 
-```text
-Desktop VCL + Rhema VCL
-     | HTTP/JSON
-Horse API (routes, DTOs, middleware)
-     | 
-Application (use cases / authorization / transactions)
-     |
-Domain (entities, repository interfaces, invariants)
-     ^
-Infrastructure (Trysil + FireDAC + Firebird 5 Embedded)
-     ^
-Bootstrap (composition root + request scope)
+Prerequisites: Delphi 13, PowerShell 5.1, Python 3.9+, and a separate [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0) checkout.
+
+```powershell
+powershell -NoProfile -File scripts/prepare-deps.ps1
+powershell -NoProfile -File scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl
+powershell -NoProfile -File scripts/bootstrap-demo.ps1   # prompts for an admin login/password
+powershell -NoProfile -File scripts/run-demo.ps1
 ```
 
-The direction of *source dependencies* is inward. Infrastructure implements domain contracts. The server alone accesses the database; the desktop does **not** open a local database connection.
+`bootstrap-demo.ps1` creates `build\demo\blueprint-demo.fdb`, applies the versioned migrations, inserts fictional data, and hashes the administrator password you choose. `run-demo.ps1` starts the loopback API, launches the desktop and stops the API when the desktop exits. Details: [getting started](docs/getting-started.md).
+
+Validate:
+
+```powershell
+python scripts/validate.py fast
+$env:BLUEPRINT_TEST_EXE = (Resolve-Path build\Win32\bin\Blueprint.Tests.exe)
+python scripts/validate.py full
+```
+
+## Architecture
+
+```text
+Desktop VCL + Rhema VCL   (no database access)
+     | HTTP/JSON, ETag/If-Match
+Horse API  (routes, DTOs, middleware, correlation IDs)
+     |
+Application  (use cases, authorization, transaction boundaries)
+     |
+Domain  (entities, invariants, repository interfaces)
+     ^
+Infrastructure  (Trysil + FireDAC + Firebird 5 Embedded)
+     ^
+Bootstrap / request scope  (one connection and transaction per request)
+```
+
+Source dependencies point inward: Infrastructure implements domain contracts; Horse and VCL only adapt external requests. Repositories never commit; use cases own transaction boundaries. No FireDAC connection is shared between worker threads.
 
 ## Modules
 
 | Module | Demonstrates |
 |---|---|
-| Customers | UUID identity, validation, CRUD, versioned updates |
-| Users | User account lifecycle; authentication integration contract |
-| Roles | RBAC and permission decisions |
-| Audit | Append-only business action records |
-| Logs | Structured technical diagnostics, separate from audit |
-| Dashboard | Read-only summaries and Rhema VCL presentation |
+| Customers | UUID identity, validation, CRUD, ETag versions, paging/search/sort |
+| Users | Account lifecycle, password hashing, role assignment, self-lockout protection |
+| Roles | RBAC with an explicit permission catalog, deny by default |
+| Auth | Sessions, expiry/revocation, throttling, `/me`, permission catalog |
+| Audit | Append-only business events with actor and correlation ID |
+| Logs | Technical diagnostics separate from audit; unhandled 500s recorded |
+| Dashboard | Read-only counters |
+| Settings | Per-user theme mode and palette |
 
-## Local setup
+## Repository layout
 
-1. Install **Delphi 13 Florence** and FireDAC; obtain [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0) and follow its own installation guide.
-2. Obtain **Horse**, **Trysil** and **Firebird 5 Embedded** using the lock/verification instructions in [dependencies](docs/dependencies.md). Do not silently substitute a later API or incompatible binary.
-3. Review [architecture](docs/architecture/overview.md), [first run](docs/getting-started.md) and [validation](docs/validation.md).
-4. Run low-cost checks with `python scripts/validate.py fast`; create an example module via `python scripts/new_module.py --name Suppliers --route suppliers`.
-5. On a Delphi host, compile domain and application tests first, then integrate the documented API and desktop adapters.
+```text
+src/domain, src/application     pure Pascal contracts and use cases
+src/infrastructure              Trysil/FireDAC adapters, password service
+src/api                         Horse composition root, routes, scopes, DTOs
+src/desktop                     Rhema VCL login, shell, screens and controllers
+database/migrations             checksummed, versioned schema
+database/seeds                  fictional demo data only
+scripts                         dependency, build, bootstrap, demo, validation
+tests/delphi                    DUnitX core and Firebird persistence tests
+docs                            architecture, standards, API, validation
+templates, src/generated         deterministic module/screen generators
+```
 
-The reference modules deliberately separate **pure Pascal core** from **infrastructure adapters still awaiting host verification**. Executable scenarios must be confirmed in the Windows Delphi environment.
+## Documentation
+
+- [Getting started](docs/getting-started.md), [dependencies](docs/dependencies.md), [validation](docs/validation.md)
+- [Architecture overview](docs/architecture/overview.md), [persistence](docs/architecture/persistence.md), [ADRs](docs/adr/README.md)
+- [API contracts](docs/api/contracts.md), [OpenAPI](docs/api/openapi.yaml), [examples](docs/api/examples.md)
+- [Desktop CRUD lifecycle](docs/standards/desktop-crud-lifecycle.md), [design system](docs/standards/desktop-design-system.md)
+- [Creating a project from the blueprint](docs/guides/new-project.md), [AI workflow](docs/ai/workflow.md)
 
 ## AI-assisted development
 
-One canonical [AGENTS.md](AGENTS.md), minimal [CLAUDE.md](CLAUDE.md) importing it, task-specific documents, deterministic generators, inexpensive static checks and proportional test profiles. **No full GUI, benchmarks or installer tests for a one-line UI change.**
+One canonical [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. Task-specific docs are opened only when relevant, generators are deterministic, `fast` checks are cheap, and regression/full profiles are proportional to the change. **No screenshot loops, GUI harnesses or benchmarks for a one-line UI change.**
 
-Read [AI workflow](docs/ai/workflow.md), [architecture rules](docs/standards/architecture-rules.md) and [CRUD lifecycle](docs/standards/desktop-crud-lifecycle.md). Contribute improvements via issues and pull requests.
+## Limits
+
+The API binds `127.0.0.1` only and is a demo: TLS termination, cookie/CSRF policy and external hardening are not implemented. Linux and non-Delphi-13 compilers are unverified. Firebird binaries and build artifacts are never committed. Visual/Designer acceptance remains an explicit separate gate.
 
 ## Copyright and license
 

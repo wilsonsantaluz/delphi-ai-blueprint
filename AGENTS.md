@@ -30,6 +30,8 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 | Theme/control | Rhema VCL upstream docs and source relevant to control |
 | Dependency/build | docs/dependencies.md, docs/validation.md |
 | Add module | docs/ai/workflow.md, templates/module/README.md |
+| New project from blueprint | docs/guides/new-project.md |
+| Demo/bootstrap/distribution | docs/getting-started.md, docs/validation.md |
 | Architecture decision | docs/adr/README.md |
 
 Prefer small coherent commits and exact evidence over sweeping unverified claims.

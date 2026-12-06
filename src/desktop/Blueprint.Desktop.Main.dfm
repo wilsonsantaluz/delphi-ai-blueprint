@@ -1,7 +1,7 @@
 object BlueprintMainForm: TBlueprintMainForm
   Left = 0
   Top = 0
-  Caption = 'Delphi AI Blueprint - Rhema VCL'
+  Caption = 'Delphi AI Blueprint'
   ClientHeight = 680
   ClientWidth = 1100
   Position = poScreenCenter
@@ -92,9 +92,28 @@ object BlueprintMainForm: TBlueprintMainForm
       Kind = bkGhost
       OnClick = NavigateClick
     end
+    object MenuAbout: TRhemButton
+      Left = 12
+      Top = 352
+      Width = 195
+      Height = 36
+      Caption = 'About'
+      IconName = 'info'
+      Kind = bkGhost
+      OnClick = AboutClick
+    end
+    object UserLabel: TLabel
+      Left = 12
+      Top = 500
+      Width = 195
+      Height = 40
+      Caption = 'Signed in'
+      Transparent = True
+      WordWrap = True
+    end
     object ButtonLight: TRhemButton
       Left = 12
-      Top = 570
+      Top = 548
       Width = 94
       Height = 36
       Caption = 'Light'
@@ -104,13 +123,23 @@ object BlueprintMainForm: TBlueprintMainForm
     end
     object ButtonDark: TRhemButton
       Left = 112
-      Top = 570
+      Top = 548
       Width = 94
       Height = 36
       Caption = 'Dark'
       IconName = 'moon'
       Kind = bkSecondary
       OnClick = DarkClick
+    end
+    object ButtonLogout: TRhemButton
+      Left = 12
+      Top = 604
+      Width = 195
+      Height = 36
+      Caption = 'Sign out'
+      IconName = 'arrow-left'
+      Kind = bkDangerGhost
+      OnClick = LogoutClick
     end
   end
   object ContentCard: TRhemCard

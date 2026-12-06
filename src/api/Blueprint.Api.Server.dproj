@@ -7,7 +7,7 @@
     <Platform Condition="'$(Platform)'==''">Win32</Platform>
     <Base>true</Base><TargetedPlatforms>1</TargetedPlatforms>
     <DCC_Namespace>System;System.Win;Winapi;Data;Xml</DCC_Namespace>
-    <DCC_UnitSearchPath>..\..\build\deps\horse\src;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <DCC_UnitSearchPath>..\..\build\deps\horse\src;..\..\build\deps\trysil\Trysil;..\..\build\deps\trysil\Trysil\Data;..\..\build\deps\trysil\Trysil\Data\FireDAC;..\..\build\deps\trysil\Trysil\Data\SqlSyntax;..\domain;..\application;..\infrastructure;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
     <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
     <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
     <DCC_DebugInformation>0</DCC_DebugInformation>
