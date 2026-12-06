@@ -9,6 +9,9 @@ uses
   Blueprint.Domain.Errors in '..\..\src\domain\Blueprint.Domain.Errors.pas',
   Blueprint.Domain.Entities.Customer in '..\..\src\domain\Blueprint.Domain.Entities.Customer.pas',
   Blueprint.Domain.Ports in '..\..\src\domain\Blueprint.Domain.Ports.pas',
+  Blueprint.Domain.Security in '..\..\src\domain\Blueprint.Domain.Security.pas',
+  Blueprint.Domain.Audit in '..\..\src\domain\Blueprint.Domain.Audit.pas',
+  Blueprint.Application.Customers in '..\..\src\application\Blueprint.Application.Customers.pas',
   Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas';
 
 var
