@@ -12,7 +12,8 @@ uses
   Blueprint.Domain.Security in '..\..\src\domain\Blueprint.Domain.Security.pas',
   Blueprint.Domain.Audit in '..\..\src\domain\Blueprint.Domain.Audit.pas',
   Blueprint.Application.Customers in '..\..\src\application\Blueprint.Application.Customers.pas',
-  Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas';
+  Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas',
+  Blueprint.Application.Tests in 'Blueprint.Application.Tests.pas';
 
 var
   Runner: ITestRunner;

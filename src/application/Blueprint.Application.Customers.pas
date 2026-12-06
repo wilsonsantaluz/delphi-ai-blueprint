@@ -115,14 +115,25 @@ end;
 
 procedure TCustomersUseCase.DeleteCustomer(const AId: string;
   const AExpectedVersion: Integer);
+var
+  Customer: TCustomer;
 begin
   FAccess.Require('customers.delete');
   if AExpectedVersion < 1 then
     raise EDomainValidation.Create('Expected version is required.');
   FUnitOfWork.BeginTransaction;
   try
+    Customer := FRepository.FindById(AId);
+    try
+      if Customer = nil then
+        raise ECustomerNotFound.Create('Customer not found.');
+      if Customer.Version <> AExpectedVersion then
+        raise ECustomerVersionConflict.Create('Customer was modified.');
+    finally
+      Customer.Free;
+    end;
     if not FRepository.DeleteIfVersion(AId, AExpectedVersion) then
-      raise ECustomerVersionConflict.Create('Customer not found or version mismatch.');
+      raise ECustomerVersionConflict.Create('Customer was modified.');
     FAudit.Append('customers.deleted', AId);
     FUnitOfWork.Commit;
   except

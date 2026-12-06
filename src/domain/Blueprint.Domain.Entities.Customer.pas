@@ -52,8 +52,14 @@ var
   ParsedId: TGUID;
 begin
   inherited Create;
-  if (Length(AId) <> 36) or not TryStringToGUID('{' + AId + '}', ParsedId) then
+  if Length(AId) <> 36 then
     raise EDomainValidation.Create('Customer ID must be a UUID.');
+  try
+    ParsedId := StringToGUID('{' + AId + '}');
+  except
+    on E: EConvertError do
+      raise EDomainValidation.Create('Customer ID must be a UUID.');
+  end;
   if AVersion < 1 then
     raise EDomainValidation.Create('Customer version must be positive.');
   FId := LowerCase(AId);

@@ -13,6 +13,8 @@ type
     [Test] procedure RejectsInvalidEmail;
     [Test] procedure RejectsNonIncreasingVersion;
     [Test] procedure AllowsChangingCustomer;
+    [Test] procedure RejectsMalformedUuid;
+    [Test] procedure RejectsWrongLengthUuid;
   end;
 
 implementation
@@ -79,6 +81,26 @@ begin
     Assert.AreEqual('Ada Lovelace', C.Name);
     Assert.AreEqual(2, C.Version);
   finally C.Free end;
+end;
+
+procedure TCustomerDomainTests.RejectsMalformedUuid;
+begin
+  Assert.WillRaise(procedure
+    var C: TCustomer;
+    begin
+      C := TCustomer.Create('zzze4567-e89b-42d3-a456-426614174000', 'Ada', '');
+      C.Free;
+    end, EDomainValidation);
+end;
+
+procedure TCustomerDomainTests.RejectsWrongLengthUuid;
+begin
+  Assert.WillRaise(procedure
+    var C: TCustomer;
+    begin
+      C := TCustomer.Create('{123e4567-e89b-42d3-a456-426614174000}', 'Ada', '');
+      C.Free;
+    end, EDomainValidation);
 end;
 
 initialization

@@ -6,7 +6,7 @@ $target = Join-Path $root 'build\deps'
 foreach ($name in @('horse','trysil')) {
     $lock = Get-Content (Join-Path $root "dependencies\$name.lock.json") -Raw | ConvertFrom-Json
     $dest = Join-Path $target $name
-    Write-Host "$name: $($lock.tag) $($lock.commit) -> $dest"
+    Write-Host "${name}: $($lock.tag) $($lock.commit) -> $dest"
     if ($DryRun) { continue }
     if (-not (Test-Path (Join-Path $dest '.git'))) {
         if (Test-Path $dest) { throw "Destination exists but is not a Git clone: $dest" }
