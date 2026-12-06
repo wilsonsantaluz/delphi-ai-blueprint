@@ -27,7 +27,7 @@ def static() -> None:
         if not re.search(r"(?im)^\s*unit\s+Blueprint\.", data):
             raise RuntimeError(f"Unexpected namespace: {path}")
     for path in (ROOT / "src").rglob("*.dfm"):
-        if not path.read_bytes().startswith(b"object") and not path.read_bytes().startswith(b"\xef\xbb\xbfobject") and b"{BlueprintCrud}" not in path.read_bytes()[:150]:
+        if not path.read_bytes().startswith(b"object") and not path.read_bytes().startswith(b"\xef\xbb\xbfobject") :
             raise RuntimeError(f"Unexpected DFM header: {path}")
     for path in (ROOT / "src").rglob("*"):
         if path.name in {"RhemaVCL.Icons.res", "RhemaVCL.Palette.dcr"}:
