@@ -26,6 +26,7 @@ type
       const AUnitOfWork: IUnitOfWork; const AIds: IIdGenerator;
       const AAccess: IAuthorization; const AAudit: IAuditWriter);
     function CreateCustomer(const AName, AEmail: string): TCustomerResult;
+    function GetCustomer(const AId: string): TCustomerResult;
     function UpdateCustomer(const AId, AName, AEmail: string;
       const AExpectedVersion: Integer): TCustomerResult;
     procedure DeleteCustomer(const AId: string; const AExpectedVersion: Integer);
@@ -77,6 +78,30 @@ begin
     end;
   finally
     Customer.Free;
+  end;
+end;
+
+function TCustomersUseCase.GetCustomer(const AId: string): TCustomerResult;
+var
+  Customer: TCustomer;
+begin
+  FAccess.Require('customers.read');
+  if AId = '' then
+    raise EDomainValidation.Create('Customer ID is required.');
+  FUnitOfWork.BeginTransaction;
+  try
+    Customer := FRepository.FindById(AId);
+    try
+      if Customer = nil then
+        raise ECustomerNotFound.Create('Customer not found.');
+      Result := TCustomerResult.FromEntity(Customer);
+    finally
+      Customer.Free;
+    end;
+    FUnitOfWork.Commit;
+  except
+    FUnitOfWork.Rollback;
+    raise;
   end;
 end;
 

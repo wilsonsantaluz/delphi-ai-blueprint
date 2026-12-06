@@ -12,8 +12,11 @@ uses
   Blueprint.Domain.Security in '..\..\src\domain\Blueprint.Domain.Security.pas',
   Blueprint.Domain.Audit in '..\..\src\domain\Blueprint.Domain.Audit.pas',
   Blueprint.Application.Customers in '..\..\src\application\Blueprint.Application.Customers.pas',
+  Blueprint.Domain.Management in '..\..\src\domain\Blueprint.Domain.Management.pas',
+  Blueprint.Application.Administration in '..\..\src\application\Blueprint.Application.Administration.pas',
   Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas',
-  Blueprint.Application.Tests in 'Blueprint.Application.Tests.pas';
+  Blueprint.Application.Tests in 'Blueprint.Application.Tests.pas',
+  Blueprint.Management.Tests in 'Blueprint.Management.Tests.pas';
 
 var
   Runner: ITestRunner;

@@ -30,6 +30,10 @@ type
     function Query(const ASql: string): TFDQuery;
   public
     constructor Create(const AConnectionName, AActorId, ACorrelationId: string);
+    function NewQuery(const ASql: string): TFDQuery;
+    procedure SetActor(const AActorId: string);
+    procedure WriteAudit(const AAction, AEntityType, AEntityId: string);
+    property CorrelationId: string read FCorrelationId;
     destructor Destroy; override;
     procedure BeginTransaction;
     procedure Commit;
@@ -244,6 +248,24 @@ begin
 end;
 
 procedure TRequestPersistence.Append(const AAction, AEntityId: string);
+begin
+  WriteAudit(AAction, 'customers', AEntityId);
+end;
+
+function TRequestPersistence.NewQuery(const ASql: string): TFDQuery;
+begin
+  Result := Query(ASql);
+end;
+
+procedure TRequestPersistence.SetActor(const AActorId: string);
+begin
+  CheckThread;
+  if (FActorId <> '') and (FActorId <> AActorId) then
+    raise EInvalidOpException.Create('Request actor is immutable once authenticated.');
+  FActorId := AActorId;
+end;
+
+procedure TRequestPersistence.WriteAudit(const AAction, AEntityType, AEntityId: string);
 var Q: TFDQuery;
 begin
   if (FActorId = '') or (FCorrelationId = '') then
@@ -253,7 +275,7 @@ begin
     Q.ParamByName('id').AsString := NewId;
     Q.ParamByName('actor').AsString := FActorId;
     Q.ParamByName('action').AsString := AAction;
-    Q.ParamByName('type').AsString := 'customers';
+    Q.ParamByName('type').AsString := AEntityType;
     Q.ParamByName('entity').AsString := AEntityId;
     Q.ParamByName('correlation').AsString := FCorrelationId;
     Q.ExecSQL;
