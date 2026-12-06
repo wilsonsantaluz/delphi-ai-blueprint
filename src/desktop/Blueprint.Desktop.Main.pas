@@ -28,6 +28,9 @@ type
     FController: TBlueprintNavigationController;
   end;
 
+var
+  BlueprintMainForm: TBlueprintMainForm;
+
 implementation
 
 {$R *.dfm}
