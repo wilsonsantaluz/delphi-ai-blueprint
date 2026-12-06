@@ -12,12 +12,19 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 - Depend on Rhema VCL by release tag (v0.1.0 currently); never copy source files from its repository.
 - Do not vendor proprietary Delphi or third-party artifacts. Record checked versions/licenses, avoid guessing unverified Horse/Trysil method signatures.
 
+## Mandatory structure
+
+- One screen per module: TFrame or TForm with its own PAS/DFM pair and dedicated Controller.pas. All fixed visual controls are serialized in DFM; runtime creation is limited to genuinely data-driven content. Main only hosts/navigation. No aggregate Screens or Controllers units.
+- Controllers own UI state, commands and API orchestration; views only bind/render and forward events. No HTTP client in views. Reuse shared DFM base frames only for common layout.
+- Application: one explicit use-case class/unit per business operation (CreateCustomer, UpdateCustomer, ListCustomers, etc.), injected ports, Execute method. No cross-module Administration facade owning business operations. API handlers delegate to use cases; bootstrap wires dependencies.
+- Templates and generators must produce this structure; do not bypass static checks.
+
 ## Token budget discipline
 
 - Search filename/symbol (`rg`) before opening code; open bounded ranges. Do not dump entire DFM/large source trees to inspect patterns.
 - Read only documents routed to your task. Reuse deterministic templates and generators; avoid rewriting boilerplate from scratch.
 - Use `python scripts/validate.py fast` for static changes. `regression` when relevant behavior changes. `full` only for final handoff or explicitly requested release closure.
-- **No iterative screenshot loops, unrequested benchmarks, Python GUI harnesses or rebuilding the API for purely visual edits.** Visual evidence is an explicit, separate final gate.
+- **Never launch or automate GUI, capture screenshots, control mouse/keyboard or focus, directly or through scripts/subagents, without explicit authorization.** Visual review is manual. Full validation is headless and requires explicit authorization; visual edits never rebuild API/database.
 - Never say compiled, IDE-validated or production-ready without actual host evidence; update docs/validation.md with exact command/results.
 
 ## Task routing

@@ -17,7 +17,7 @@ param(
   [string]$DesktopExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'build\Win32\bin\Blueprint.Desktop.exe'),
   [int]$Port = 0,
   [switch]$KeepDatabase,
-  [switch]$SkipDesktop
+  [switch]$SkipDesktop = $true
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -323,6 +323,7 @@ try {
 
   # ------------------------------------------------------------- desktop launch
   if (-not $SkipDesktop) {
+    throw 'Interactive desktop launch is prohibited in automated integration. Launch manually.'
     $env:BLUEPRINT_API_URL = $script:Base
     $desktopProcess = Start-Process -FilePath $DesktopExe -PassThru
     $script:Cleanup.Add({ if ($script:desktopProcess -and -not $script:desktopProcess.HasExited) { Stop-Process -Id $script:desktopProcess.Id -Force -ErrorAction SilentlyContinue } })

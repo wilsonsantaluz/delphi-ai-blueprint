@@ -10,3 +10,6 @@
 8. Prefer composition and purposeful generic repositories over deep visual inheritance. Do not make a framework with no use case.
 9. All public API errors include request_id; never expose exception stack traces or secret values to end users.
 10. New migrations are additive/versioned; never edit a migration already shipped.
+
+11. Each business operation has a dedicated Application use-case class and unit with Execute and injected ports. Shared policies are separate; no cross-module administration god class.
+12. Each desktop screen has its own PAS/DFM and controller unit. Views render and forward events; controllers own interaction and API orchestration. Main is a navigation host only.

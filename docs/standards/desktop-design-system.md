@@ -2,7 +2,7 @@
 
 Visual dependency: [rhema-vcl v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0). Its source remains external. Do not duplicate tokens, icons or controls.
 
-- Prefer native VCL Designer for serialized controls. Use PAS/DFM pairs and published properties.
+- Every screen must be a separate Designer-compatible TFrame/TForm PAS/DFM pair with its own controller unit. All fixed controls and layout must be serialized in DFM. No Build/BuildEditor runtime construction of fixed screens. Dynamic data rows/cards are allowed.
 - Theme through `TRhemTheme.Configure(tmLight/tmDark, palette)`. Palette choices and custom tokens come from Rhema VCL, not this app.
 - Use [the Rhema VCL icon system](icon-system.md): `IconName` on buttons and grid columns, `TitleIcon` on cards, `TRhemIcons` for owner drawing. Design-time Object Inspector offers the upstream icon-name editor.
 - Sidebar menus, page headers, CRUD actions, dashboard indicators and context menus use the same semantic icon language; verify icon names in `TRhemIcons.Names` before referring to them. Prefer native `TRhemButton` over custom icon controls.

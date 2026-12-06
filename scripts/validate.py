@@ -78,15 +78,14 @@ def integration() -> None:
         "-ApiExe", str(api),
         "-DesktopExe", str(desktop),
     ]
-    if os.environ.get("BLUEPRINT_SKIP_DESKTOP") == "1":
-        args.append("-SkipDesktop")
+    args.append("-SkipDesktop")
     try:
         cmd(*args)
     except subprocess.CalledProcessError as e:
         raise RuntimeError(
             f"Integration runner failed (exit {e.returncode}); see the PASS/FAIL lines above."
         ) from e
-    print("FULL PASS: static checks, DUnitX, disposable Firebird, live API and desktop launch.", flush=True)
+    print("FULL PASS: static checks, DUnitX, disposable Firebird, live API; desktop launch excluded (manual only).", flush=True)
 
 def main() -> int:
     p = argparse.ArgumentParser()
