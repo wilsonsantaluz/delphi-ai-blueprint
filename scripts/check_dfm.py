@@ -26,7 +26,7 @@ def check() -> list[str]:
         if match:
             errors.append(f"{path.relative_to(ROOT)}: unsupported legacy control {match.group(0).strip()}")
         # Only claim mandatory CRUD structure for DFM explicitly designated as CRUD.
-        if "{BlueprintCrud}" not in text:
+        if not path.name.endswith(".Frame.dfm"):
             continue
         for name, typ in REQUIRED.items():
             if not re.search(rf"(?im)^\s*object\s+{name}\s*:\s*{typ}\b", text):
