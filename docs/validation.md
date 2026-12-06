@@ -99,6 +99,7 @@ desktop skip (visual review is manual).
 | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Target PersistenceTests -Run` with `BLUEPRINT_TEST_DB` and `BLUEPRINT_FB_CLIENT` pointing at a fresh migrated disposable database | PASS: **6 tests found, 6 passed**, 0 failed/errored/ignored/leaked. |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/integration.ps1` | PASS: migrations `001`, `002`, `003` applied to a fresh database; **51 assertions PASS**; `INTEGRATION PASS: 51 assertions`; desktop launch skipped by policy. |
 | `python scripts/validate.py fast` | **FAST PASS**, exit 0 (architecture, DFM, icon names, generator dry run). |
+| `python scripts/validate.py full` with `BLUEPRINT_TEST_EXE` pointing at `build/Win32/bin/Blueprint.Tests.exe` | **FULL PASS**, exit 0: `FAST PASS`; DUnitX **38/38**; migrations `001`–`003`; **51 integration assertions PASS**; `FULL PASS: static checks, DUnitX, disposable Firebird, live API; desktop launch excluded (manual only).` |
 
 The integration run covers health and anonymous 401; wrong-password 401; admin
 login and 64-character token; `me`; permission catalog; `X-Request-Id` echo;
