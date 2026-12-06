@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
+from uuid import uuid5, NAMESPACE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r"^[A-Z][A-Za-z0-9]*$")
@@ -13,7 +14,7 @@ ROUTE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 
 def render(name: str, route: str) -> dict[str, str]:
     singular = name[:-1] if name.endswith("s") else name
-    upper = name.upper()
+    guid = str(uuid5(NAMESPACE_URL, 'delphi-ai-blueprint/' + name)).upper()
     entity = f"""unit Blueprint.Domain.Entities.{singular};
 
 interface
@@ -55,7 +56,7 @@ uses Blueprint.Domain.Entities.{singular};
 type
   // FindById transfers ownership of the entity to its caller.
   I{singular}Repository = interface
-    ['{{491FCA5A-7C09-412B-A46E-A3F5F8D4AA34}}']
+    ['{{{guid}}}']
     function FindById(const AId: string): T{singular};
     procedure Add(const AEntity: T{singular});
   end;
