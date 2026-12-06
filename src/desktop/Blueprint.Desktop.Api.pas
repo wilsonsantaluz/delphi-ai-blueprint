@@ -1,6 +1,6 @@
 unit Blueprint.Desktop.Api;
 
-// Presentation-side HTTP client for the Horse API. The desktop never opens a
+// Presentation-side HTTP client for the REST API. The desktop never opens a
 // database connection: every read and write goes through this contract.
 // It depends only on the RTL (System.Net.HttpClient), not on Rhema or VCL.
 

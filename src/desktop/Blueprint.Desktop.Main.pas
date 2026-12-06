@@ -1,16 +1,18 @@
 unit Blueprint.Desktop.Main;
 
-// Shell window. It owns the session, hosts one screen at a time under the
-// content card and keeps menu visibility aligned with the permissions the API
-// returned at sign-in.
+// Shell window. It owns the session, hosts one screen frame at a time under
+// the content card and keeps menu visibility aligned with the permissions the
+// API returned at sign-in. Each frame is passive and delegates to its own
+// controller; the shell only navigates.
 
 interface
 
 uses
   System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
-  RhemaVCL.Controls,
-  Blueprint.Desktop.Api, Blueprint.Desktop.Controllers,
-  Blueprint.Desktop.Navigation, Blueprint.Desktop.Screens;
+
+  Blueprint.Desktop.Api, Blueprint.Desktop.Frame.Base,
+  Blueprint.Desktop.Navigation, Blueprint.Desktop.Settings.Controller,
+  RhemaVCL.Controls, RhemaVCL.Theme, RhemaVCL.Dialog;
 
 type
   TBlueprintMainForm = class(TForm)
@@ -40,7 +42,7 @@ type
     FSession: TSessionInfo;
     FController: TBlueprintNavigationController;
     FSettings: TSettingsController;
-    FScreen: TBlueprintScreen;
+    FFrame: TBlueprintFrame;
     FTag: Integer;
     FThemeMode: string;
     FPalette: string;
@@ -65,7 +67,11 @@ implementation
 {$R *.dfm}
 
 uses
-  System.SysUtils, RhemaVCL.Dialog, RhemaVCL.Theme, Blueprint.Desktop.Login;
+  System.SysUtils, Blueprint.Desktop.Login,
+  Blueprint.Desktop.Customers.Frame, Blueprint.Desktop.Users.Frame,
+  Blueprint.Desktop.Roles.Frame, Blueprint.Desktop.Audit.List,
+  Blueprint.Desktop.Logs.List, Blueprint.Desktop.Dashboard.View,
+  Blueprint.Desktop.Settings.View;
 
 function PermissionForTag(const ATag: Integer): string;
 begin
@@ -81,17 +87,18 @@ begin
   end;
 end;
 
-function KindForTag(const ATag: Integer): TScreenKind;
+function CreateFrame(const ATag: Integer;
+  const AOwner: TComponent): TBlueprintFrame;
 begin
   case ATag of
-    0: Result := skDashboard;
-    1: Result := skCustomers;
-    2: Result := skUsers;
-    3: Result := skRoles;
-    4: Result := skAudit;
-    5: Result := skLogs;
+    0: Result := TDashboardView.Create(AOwner);
+    1: Result := TCustomersFrame.Create(AOwner);
+    2: Result := TUsersFrame.Create(AOwner);
+    3: Result := TRolesFrame.Create(AOwner);
+    4: Result := TAuditList.Create(AOwner);
+    5: Result := TLogsList.Create(AOwner);
   else
-    Result := skSettings;
+    Result := TSettingsView.Create(AOwner);
   end;
 end;
 
@@ -117,7 +124,7 @@ end;
 
 procedure TBlueprintMainForm.FormDestroy(Sender: TObject);
 begin
-  FScreen.Free;
+  FFrame.Free;
   FSettings.Free;
   FController.Free;
 end;
@@ -151,7 +158,7 @@ var Prefs: TPreferences;
 begin
   FApi := AApi;
   FSession := ASession;
-  FreeAndNil(FScreen);
+  FreeAndNil(FFrame);
   FreeAndNil(FSettings);
   FSettings := TSettingsController.Create(FApi);
 
@@ -192,7 +199,7 @@ begin
   if SameText(AThemeMode, 'dark') then Mode := tmDark else Mode := tmLight;
   TRhemTheme.Configure(Mode, PaletteForCode(APalette));
   UserLabel.Font.Color := TRhemTheme.Tokens.TextMuted;
-  if FScreen <> nil then OpenPage(FTag);
+  if FFrame <> nil then OpenPage(FTag);
 end;
 
 procedure TBlueprintMainForm.ApplyPersistedPreferences;
@@ -209,7 +216,7 @@ end;
 
 procedure TBlueprintMainForm.PreferencesSaved(Sender: TObject);
 begin
-  // The settings screen raised this from inside its own click handler; rebuild
+  // The settings view raised this from inside its own click handler; rebuild
   // the themed controls on the next message-loop turn.
   TThread.ForceQueue(nil, procedure
     begin
@@ -227,12 +234,14 @@ begin
   ContentCard.Title := Title;
   ContentCard.TitleIcon := Icon;
 
-  FreeAndNil(FScreen);
-  FScreen := CreateScreen(KindForTag(ATag), ContentCard, FApi, FSession);
-  FScreen.Align := alClient;
-  FScreen.Visible := True;
-  if FScreen is TSettingsScreen then
-    TSettingsScreen(FScreen).OnPreferencesSaved := PreferencesSaved;
+  FreeAndNil(FFrame);
+  FFrame := CreateFrame(ATag, ContentCard);
+  FFrame.Parent := ContentCard;
+  FFrame.Align := alClient;
+  FFrame.Visible := True;
+  FFrame.Bind(FApi, FSession);
+  if FFrame is TSettingsView then
+    TSettingsView(FFrame).OnPreferencesSaved := PreferencesSaved;
 end;
 
 procedure TBlueprintMainForm.NavigateClick(Sender: TObject);
@@ -263,7 +272,7 @@ procedure TBlueprintMainForm.AboutClick(Sender: TObject);
 begin
   TRhemDialog.Info('About Delphi AI Blueprint',
     'Delphi 13 Florence demonstration of a modular monolith:' + sLineBreak +
-    'Horse REST API, Trysil repository layer, Firebird 5 Embedded and ' +
+    'Dext REST API, Trysil repository layer, Firebird 5 Embedded and ' +
     'Rhema VCL desktop.' + sLineBreak + sLineBreak +
     'The desktop never opens a database connection. Authentication, ' +
     'scoped permissions, audit and technical logs are enforced by the API.');

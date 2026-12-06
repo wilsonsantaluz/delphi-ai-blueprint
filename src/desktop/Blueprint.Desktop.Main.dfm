@@ -4,26 +4,49 @@ object BlueprintMainForm: TBlueprintMainForm
   Caption = 'Delphi AI Blueprint'
   ClientHeight = 680
   ClientWidth = 1100
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  Font.Style = []
   Position = poScreenCenter
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  TextHeight = 15
   object Sidebar: TRhemCard
     Left = 0
     Top = 0
     Width = 220
     Height = 680
-    Align = alLeft
     Title = 'Blueprint'
     TitleIcon = 'layers'
+    Align = alLeft
+    Padding.Left = 16
+    Padding.Top = 16
+    Padding.Right = 16
+    Padding.Bottom = 16
+    TabOrder = 0
+    ExplicitHeight = 672
+    object UserLabel: TLabel
+      Left = 12
+      Top = 500
+      Width = 62
+      Height = 20
+      Caption = 'Signed in'
+      Transparent = True
+      WordWrap = True
+    end
     object MenuDashboard: TRhemButton
-      Tag = 0
       Left = 12
       Top = 72
       Width = 195
       Height = 36
-      Caption = 'Dashboard'
-      IconName = 'dashboard'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'dashboard'
+      Caption = 'Dashboard'
+      TabOrder = 0
       OnClick = NavigateClick
     end
     object MenuCustomers: TRhemButton
@@ -32,9 +55,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 112
       Width = 195
       Height = 36
-      Caption = 'Customers'
-      IconName = 'users'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'users'
+      Caption = 'Customers'
+      TabOrder = 1
       OnClick = NavigateClick
     end
     object MenuUsers: TRhemButton
@@ -43,9 +68,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 152
       Width = 195
       Height = 36
-      Caption = 'Users'
-      IconName = 'user'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'user'
+      Caption = 'Users'
+      TabOrder = 2
       OnClick = NavigateClick
     end
     object MenuRoles: TRhemButton
@@ -54,9 +81,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 192
       Width = 195
       Height = 36
-      Caption = 'Roles'
-      IconName = 'shield'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'shield'
+      Caption = 'Roles'
+      TabOrder = 3
       OnClick = NavigateClick
     end
     object MenuAudit: TRhemButton
@@ -65,9 +94,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 232
       Width = 195
       Height = 36
-      Caption = 'Audit'
-      IconName = 'list'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'list'
+      Caption = 'Audit'
+      TabOrder = 4
       OnClick = NavigateClick
     end
     object MenuLogs: TRhemButton
@@ -76,9 +107,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 272
       Width = 195
       Height = 36
-      Caption = 'System logs'
-      IconName = 'bolt'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'bolt'
+      Caption = 'System logs'
+      TabOrder = 5
       OnClick = NavigateClick
     end
     object MenuSettings: TRhemButton
@@ -87,9 +120,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 312
       Width = 195
       Height = 36
-      Caption = 'Settings'
-      IconName = 'settings'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'settings'
+      Caption = 'Settings'
+      TabOrder = 6
       OnClick = NavigateClick
     end
     object MenuAbout: TRhemButton
@@ -97,28 +132,22 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 352
       Width = 195
       Height = 36
-      Caption = 'About'
-      IconName = 'info'
+      Cursor = crHandPoint
       Kind = bkGhost
+      IconName = 'info'
+      Caption = 'About'
+      TabOrder = 7
       OnClick = AboutClick
-    end
-    object UserLabel: TLabel
-      Left = 12
-      Top = 500
-      Width = 195
-      Height = 40
-      Caption = 'Signed in'
-      Transparent = True
-      WordWrap = True
     end
     object ButtonLight: TRhemButton
       Left = 12
       Top = 548
       Width = 94
       Height = 36
-      Caption = 'Light'
+      Cursor = crHandPoint
       IconName = 'sun'
-      Kind = bkSecondary
+      Caption = 'Light'
+      TabOrder = 8
       OnClick = LightClick
     end
     object ButtonDark: TRhemButton
@@ -126,9 +155,10 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 548
       Width = 94
       Height = 36
-      Caption = 'Dark'
+      Cursor = crHandPoint
       IconName = 'moon'
-      Kind = bkSecondary
+      Caption = 'Dark'
+      TabOrder = 9
       OnClick = DarkClick
     end
     object ButtonLogout: TRhemButton
@@ -136,9 +166,11 @@ object BlueprintMainForm: TBlueprintMainForm
       Top = 604
       Width = 195
       Height = 36
-      Caption = 'Sign out'
-      IconName = 'arrow-left'
+      Cursor = crHandPoint
       Kind = bkDangerGhost
+      IconName = 'arrow-left'
+      Caption = 'Sign out'
+      TabOrder = 10
       OnClick = LogoutClick
     end
   end
@@ -147,8 +179,15 @@ object BlueprintMainForm: TBlueprintMainForm
     Top = 0
     Width = 880
     Height = 680
-    Align = alClient
     Title = 'Dashboard'
     TitleIcon = 'dashboard'
+    Align = alClient
+    Padding.Left = 16
+    Padding.Top = 16
+    Padding.Right = 16
+    Padding.Bottom = 16
+    TabOrder = 1
+    ExplicitWidth = 878
+    ExplicitHeight = 672
   end
 end
