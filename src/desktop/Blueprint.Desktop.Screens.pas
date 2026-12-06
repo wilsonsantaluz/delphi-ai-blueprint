@@ -56,6 +56,9 @@ type
     function RowSummary(const ARow: TJSONObject): string; virtual;
     procedure LoadRows; virtual;
     procedure PopulateEditor(const ARow: TJSONObject); virtual;
+    // Runs after the editor becomes visible: fields are not focusable while
+    // their card is hidden.
+    procedure FocusEditor; virtual;
     function PersistEditor(out AError: string): Boolean; virtual;
     procedure DeleteRow(const ARow: TJSONObject); virtual;
     procedure Reload;
@@ -104,6 +107,7 @@ type
     function RowSummary(const ARow: TJSONObject): string; override;
     procedure LoadRows; override;
     procedure PopulateEditor(const ARow: TJSONObject); override;
+    procedure FocusEditor; override;
     function PersistEditor(out AError: string): Boolean; override;
     procedure DeleteRow(const ARow: TJSONObject); override;
   public
@@ -133,6 +137,7 @@ type
     function RowSummary(const ARow: TJSONObject): string; override;
     procedure LoadRows; override;
     procedure PopulateEditor(const ARow: TJSONObject); override;
+    procedure FocusEditor; override;
     function PersistEditor(out AError: string): Boolean; override;
     procedure DeleteRow(const ARow: TJSONObject); override;
   public
@@ -157,6 +162,7 @@ type
     function RowSummary(const ARow: TJSONObject): string; override;
     procedure LoadRows; override;
     procedure PopulateEditor(const ARow: TJSONObject); override;
+    procedure FocusEditor; override;
     function PersistEditor(out AError: string): Boolean; override;
     procedure DeleteRow(const ARow: TJSONObject); override;
   public
@@ -348,6 +354,10 @@ constructor TBlueprintScreen.CreateScreen(AOwner: TComponent;
   const AApi: TBlueprintApiClient; const ASession: TSessionInfo);
 begin
   inherited Create(AOwner);
+  // AOwner only establishes ownership; a screen must also join the visual
+  // tree, otherwise it is built but never shown.
+  if AOwner is TWinControl then
+    Parent := TWinControl(AOwner);
   FApi := AApi;
   FSession := ASession;
   Align := alClient;
@@ -510,6 +520,12 @@ procedure TListScreen.LoadRows;
 begin
 end;
 
+procedure TListScreen.FocusEditor;
+begin
+  if BtnSave.CanFocus then
+    BtnSave.SetFocus;
+end;
+
 procedure TListScreen.PopulateEditor(const ARow: TJSONObject);
 begin
 end;
@@ -549,7 +565,7 @@ begin
   Editor.Title := EditorTitle(FEditingId = '');
   Editor.Visible := True;
   QueryHost.Visible := False;
-  BtnSave.SetFocus;
+  FocusEditor;
 end;
 
 procedure TListScreen.EndEdit;
@@ -831,7 +847,12 @@ procedure TCustomersScreen.PopulateEditor(const ARow: TJSONObject);
 begin
   EditName.Text := RowText(ARow, 'name');
   EditEmail.Text := RowText(ARow, 'email');
-  EditName.SetFocus;
+end;
+
+procedure TCustomersScreen.FocusEditor;
+begin
+  if EditName.CanFocus then
+    EditName.SetFocus;
 end;
 
 function TCustomersScreen.PersistEditor(out AError: string): Boolean;
@@ -895,7 +916,9 @@ begin
 end;
 
 procedure TUsersScreen.BuildEditor;
-var LabelRoles: TLabel;
+var
+  LabelRoles: TLabel;
+  RoleSection: TPanel;
 begin
   AddField(Self, FieldsHost, 'Login', '', FieldLogin, EditLogin);
   FieldLogin.Required := True;
@@ -906,8 +929,20 @@ begin
     EditPassword);
   EditPassword.PasswordChar := '*';
 
+  // Account state and role membership live in their own bottom section so the
+  // top-aligned field stack is not disturbed by margin-based ordering.
+  RoleSection := TPanel.Create(Self);
+  RoleSection.Parent := FieldsHost;
+  RoleSection.Align := alBottom;
+  RoleSection.Height := 210;
+  RoleSection.BevelOuter := bvNone;
+  RoleSection.ShowCaption := False;
+  RoleSection.ParentBackground := False;
+  RoleSection.StyleElements := [];
+  RoleSection.Color := Body.SurfaceColor;
+
   CheckActive := TCheckBox.Create(Self);
-  CheckActive.Parent := FieldsHost;
+  CheckActive.Parent := RoleSection;
   CheckActive.Align := alTop;
   CheckActive.Caption := 'Active account';
   CheckActive.Checked := True;
@@ -915,16 +950,19 @@ begin
   CheckActive.Margins.SetBounds(0, 4, 0, 12);
 
   LabelRoles := TLabel.Create(Self);
-  LabelRoles.Parent := FieldsHost;
+  LabelRoles.Parent := RoleSection;
   LabelRoles.Align := alTop;
   LabelRoles.Caption := 'Roles';
   LabelRoles.AlignWithMargins := True;
   LabelRoles.Margins.SetBounds(0, 0, 0, 4);
+  // Disable the VCL style hook so the caption blends with the dark card.
+  LabelRoles.StyleElements := [];
+  LabelRoles.Transparent := False;
+  LabelRoles.Color := RoleSection.Color;
 
   RolesList := TCheckListBox.Create(Self);
-  RolesList.Parent := FieldsHost;
-  RolesList.Align := alTop;
-  RolesList.Height := 150;
+  RolesList.Parent := RoleSection;
+  RolesList.Align := alClient;
   RolesList.AlignWithMargins := True;
   RolesList.Margins.SetBounds(0, 0, 0, 8);
 end;
@@ -1007,7 +1045,12 @@ begin
   Ids := RowTextArray(ARow, 'role_ids');
   for I := 0 to RolesList.Items.Count - 1 do
     RolesList.Checked[I] := (I <= High(RoleIds)) and ContainsText(Ids, RoleIds[I]);
-  EditLogin.SetFocus;
+end;
+
+procedure TUsersScreen.FocusEditor;
+begin
+  if EditLogin.CanFocus then
+    EditLogin.SetFocus;
 end;
 
 function TUsersScreen.PersistEditor(out AError: string): Boolean;
@@ -1042,6 +1085,8 @@ begin
   AddColumn(Grid, 'Code', 'code', ckText, 180);
   AddColumn(Grid, 'Display name', 'display_name', ckText, 260);
   AddColumn(Grid, 'Permissions', 'permissions_text', ckTwoLine, 380, False);
+  // BuildEditor runs inside inherited Build, before FController exists.
+  LoadPermissionChoices;
 end;
 
 procedure TRolesScreen.LoadPermissionChoices;
@@ -1058,7 +1103,9 @@ begin
 end;
 
 procedure TRolesScreen.BuildEditor;
-var LabelPermissions: TLabel;
+var
+  LabelPermissions: TLabel;
+  PermissionSection: TPanel;
 begin
   AddField(Self, FieldsHost, 'Code', 'Lowercase identifier, e.g. support-agent.',
     FieldCode, EditCode);
@@ -1067,21 +1114,31 @@ begin
     EditDisplayName);
   FieldDisplayName.Required := True;
 
+  PermissionSection := TPanel.Create(Self);
+  PermissionSection.Parent := FieldsHost;
+  PermissionSection.Align := alBottom;
+  PermissionSection.Height := 250;
+  PermissionSection.BevelOuter := bvNone;
+  PermissionSection.ShowCaption := False;
+  PermissionSection.ParentBackground := False;
+  PermissionSection.StyleElements := [];
+  PermissionSection.Color := Body.SurfaceColor;
+
   LabelPermissions := TLabel.Create(Self);
-  LabelPermissions.Parent := FieldsHost;
+  LabelPermissions.Parent := PermissionSection;
   LabelPermissions.Align := alTop;
   LabelPermissions.Caption := 'Permissions';
   LabelPermissions.AlignWithMargins := True;
   LabelPermissions.Margins.SetBounds(0, 4, 0, 4);
+  LabelPermissions.StyleElements := [];
+  LabelPermissions.Transparent := False;
+  LabelPermissions.Color := PermissionSection.Color;
 
   PermissionsList := TCheckListBox.Create(Self);
-  PermissionsList.Parent := FieldsHost;
-  PermissionsList.Align := alTop;
-  PermissionsList.Height := 190;
+  PermissionsList.Parent := PermissionSection;
+  PermissionsList.Align := alClient;
   PermissionsList.AlignWithMargins := True;
   PermissionsList.Margins.SetBounds(0, 0, 0, 8);
-
-  LoadPermissionChoices;
 end;
 
 function TRolesScreen.EditorTitle(const AIsNew: Boolean): string;
@@ -1152,7 +1209,12 @@ begin
   for I := 0 to PermissionsList.Items.Count - 1 do
     PermissionsList.Checked[I] :=
       ContainsText(Permissions, PermissionsList.Items[I]);
-  EditCode.SetFocus;
+end;
+
+procedure TRolesScreen.FocusEditor;
+begin
+  if EditCode.CanFocus then
+    EditCode.SetFocus;
 end;
 
 function TRolesScreen.PersistEditor(out AError: string): Boolean;
@@ -1330,11 +1392,19 @@ begin
   Info.Parent := Card;
   Info.SetBounds(16, 134, 120, 20);
   Info.Caption := 'Palette';
+  Info.StyleElements := [];
+  Info.Transparent := False;
+  Info.Color := Card.SurfaceColor;
 
   PaletteBox := TComboBox.Create(Self);
   PaletteBox.Parent := Card;
   PaletteBox.SetBounds(16, 156, 220, 25);
   PaletteBox.Style := csDropDownList;
+  // Follow the Rhema tokens instead of the VCL style hook so the selector
+  // stays legible in both the light and the dark appearance.
+  PaletteBox.StyleElements := [];
+  PaletteBox.Color := Card.SurfaceColor;
+  PaletteBox.Font.Color := TRhemTheme.Tokens.Text;
   for I := Low(PaletteNames) to High(PaletteNames) do
     PaletteBox.Items.Add(PaletteNames[I]);
 
@@ -1372,6 +1442,9 @@ begin
   Info.AlignWithMargins := True;
   Info.Margins.SetBounds(16, 8, 16, 0);
   Info.WordWrap := True;
+  Info.StyleElements := [];
+  Info.Transparent := False;
+  Info.Color := About.SurfaceColor;
   Info.Caption :=
     'Reference application for Delphi 13 Florence: Horse REST API, ' +
     'Trysil repository layer, Firebird 5 Embedded database and Rhema VCL ' +

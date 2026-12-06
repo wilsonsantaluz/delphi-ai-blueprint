@@ -48,6 +48,7 @@ begin
     Scope.Free;
   end;
   Writeln('Administrator account created. Remove BLUEPRINT_ADMIN_PASSWORD from the environment.');
+  Flush(Output);
 end;
 
 begin
@@ -73,5 +74,8 @@ begin
   RegisterApiRoutes('blueprint');
   LogStartup;
   Writeln('Blueprint API at http://127.0.0.1:', Port, ' (loopback only)');
+  // Redirected stdout is buffered; flush so run-demo.ps1 keeps the banner even
+  // when the launcher has to stop the server with Stop-Process.
+  Flush(Output);
   THorse.Listen(Port, '127.0.0.1');
 end.

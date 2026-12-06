@@ -312,6 +312,10 @@ try {
   Check ($saved.Status -eq 200 -and $saved.Body.theme_mode -eq 'dark' -and $saved.Body.palette -eq 'ocean-blue') 'preferences persist dark/ocean-blue'
   $reloaded = Invoke-Api GET '/v1/settings/preferences' $null $adminToken
   Check ($reloaded.Body.theme_mode -eq 'dark' -and $reloaded.Body.palette -eq 'ocean-blue') 'preferences survive a new request'
+  $styleLight = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'light'; palette = 'windows-modern' } $adminToken
+  Check ($styleLight.Status -eq 200 -and $styleLight.Body.palette -eq 'windows-modern') 'Windows Modern style preference is accepted'
+  $styleDark = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'dark'; palette = 'glow' } $adminToken
+  Check ($styleDark.Status -eq 200 -and $styleDark.Body.palette -eq 'glow') 'Glow style preference is accepted'
   $badPalette = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'dark'; palette = 'not-a-palette' } $adminToken
   Check ($badPalette.Status -eq 422) 'unknown palette is rejected with 422'
 

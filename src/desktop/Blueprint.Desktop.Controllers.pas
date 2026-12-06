@@ -246,7 +246,8 @@ end;
 function TRoleController.AllRoles: TArray<TRoleRow>;
 var Total: Integer;
 begin
-  Result := FApi.ListRoles('', 'code', 1, 200, Total);
+  // The API caps page_size at 100; one page covers every practical role list.
+  Result := FApi.ListRoles('', 'code', 1, 100, Total);
 end;
 
 function TRoleController.AvailablePermissions: TArray<string>;

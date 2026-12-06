@@ -91,6 +91,7 @@ type
   private
     FBaseUrl: string;
     FToken: string;
+    FResponseBody: string;
     FHttp: THTTPClient;
     function Headers(const AJson: Boolean; const AVersion: Integer): TNetHeaders;
     function Url(const APath: string): string;
@@ -313,6 +314,9 @@ begin
       Result := FHttp.Delete(Url(APath), Request, Reply, HeadersForCall)
     else
       raise EBlueprintApi.Create(0, 'unsupported_method', 'Unsupported HTTP method: ' + AMethod, '');
+    // The response stream is owned here, so materialise the body now; Expect
+    // reads this field after Perform has released Reply.
+    FResponseBody := Result.ContentAsString(TEncoding.UTF8);
   finally
     Request.Free;
     Reply.Free;
@@ -353,11 +357,10 @@ begin
   for Allowed in AAllowed do
     if AResponse.StatusCode = Allowed then
     begin
-      Result := AResponse.ContentAsString(TEncoding.UTF8);
+      Result := FResponseBody;
       Exit;
     end;
-  Result := AResponse.ContentAsString(TEncoding.UTF8);
-  RaiseApiError(AResponse, Result);
+  RaiseApiError(AResponse, FResponseBody);
   Result := '';
 end;
 
@@ -479,26 +482,23 @@ end;
 
 function TBlueprintApiClient.PageQuery(const APath, ASearch, ASort: string;
   const APage, APageSize: Integer): string;
-var Parts: TStringList;
+var Query: string;
   procedure Add(const AName, AValue: string);
   begin
     if Trim(AValue) = '' then Exit;
-    Parts.Add(TNetEncoding.URL.Encode(AName) + '=' +
-      TNetEncoding.URL.Encode(AValue));
+    if Query <> '' then Query := Query + '&';
+    Query := Query + TNetEncoding.URL.Encode(AName) + '=' +
+      TNetEncoding.URL.Encode(AValue);
   end;
 begin
-  Parts := TStringList.Create;
-  try
-    Add('search', ASearch);
-    Add('sort', ASort);
-    Add('page', IntToStr(APage));
-    Add('page_size', IntToStr(APageSize));
-    Result := APath;
-    if Parts.Count > 0 then
-      Result := Result + '?' + Parts.DelimitedText;
-  finally
-    Parts.Free;
-  end;
+  Query := '';
+  Add('search', ASearch);
+  Add('sort', ASort);
+  Add('page', IntToStr(APage));
+  Add('page_size', IntToStr(APageSize));
+  Result := APath;
+  if Query <> '' then
+    Result := Result + '?' + Query;
 end;
 
 function TBlueprintApiClient.GetItems(const APath, ASearch, ASort: string;
