@@ -1,6 +1,7 @@
 param(
-  [ValidateSet('CoreTests','HealthApi','All')][string]$Target = 'CoreTests',
+  [ValidateSet('CoreTests','HealthApi','Desktop','All')][string]$Target = 'CoreTests',
   [string]$DelphiRoot = $env:DELPHI_ROOT,
+  [string]$RhemaVclRoot = $env:RHEMA_VCL_ROOT,
   [switch]$Run
 )
 $ErrorActionPreference = 'Stop'
@@ -22,12 +23,18 @@ function BuildProject([string]$path) {
 }
 $testProject = Join-Path $root 'tests\delphi\Blueprint.Tests.dproj'
 $apiProject = Join-Path $root 'src\api\Blueprint.Api.Server.dproj'
+$desktopProject = Join-Path $root 'src\desktop\Blueprint.Desktop.dproj'
 if ($Target -in @('CoreTests','All')) { BuildProject $testProject }
 if ($Target -in @('HealthApi','All')) {
   if (-not (Test-Path (Join-Path $root 'build\deps\horse\src\Horse.pas'))) {
     throw 'Pinned Horse sources unavailable. Run scripts/prepare-deps.ps1 first.'
   }
   BuildProject $apiProject
+}
+if ($Target -in @('Desktop','All')) {
+  if (-not $RhemaVclRoot -or -not (Test-Path (Join-Path $RhemaVclRoot 'source\RhemaVCL.Controls.pas'))) { throw 'Rhema VCL source checkout missing. Set -RhemaVclRoot (v0.1.0).' }
+  $env:RHEMA_VCL_ROOT = (Resolve-Path -LiteralPath $RhemaVclRoot).Path
+  BuildProject $desktopProject
 }
 if ($Run) {
   if ($Target -notin @('CoreTests','All')) { throw '-Run currently supports CoreTests (API is a long-lived listener).' }
