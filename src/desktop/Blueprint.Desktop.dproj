@@ -1,0 +1,20 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{E44E642E-0CA3-48EC-A722-2C7E477F65CF}</ProjectGuid>
+    <ProjectVersion>20.3</ProjectVersion><FrameworkType>VCL</FrameworkType>
+    <MainSource>Blueprint.Desktop.dpr</MainSource><AppType>Application</AppType>
+    <Config Condition="'$(Config)'==''">Release</Config>
+    <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    <Base>true</Base><TargetedPlatforms>1</TargetedPlatforms>
+    <DCC_Namespace>System;System.Win;Winapi;Vcl;Vcl.Imaging;Data;Xml</DCC_Namespace>
+    <DCC_UnitSearchPath>$(RHEMA_VCL_ROOT)\source;$(RHEMA_VCL_ROOT)\build\Win32\dcu;$(RHEMA_VCL_ROOT)\build\deps\Virtual-TreeView\Source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
+    <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
+    <DCC_DebugInformation>0</DCC_DebugInformation>
+  </PropertyGroup>
+  <ItemGroup>
+    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>
+    <BuildConfiguration Include="Release"><Key>Base</Key></BuildConfiguration>
+  </ItemGroup>
+  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" />
+</Project>
