@@ -2,20 +2,33 @@ program Blueprint.Api.Server;
 
 {$APPTYPE CONSOLE}
 
-// Composition root for the HTTP API. The connection name is registered once at
-// startup; every request builds its own persistence scope and transaction.
+// Composition root for the HTTP API. Dext scans the attribute controllers,
+// the scope middleware owns the per-request persistence context, and the
+// loopback host keeps the socket bound to 127.0.0.1.
 
 uses
   System.SysUtils,
-  Horse,
-  Blueprint.Api.Common,
+  Dext.Web,
+  Dext.Web.Interfaces,
+  Dext.OpenAPI.Generator,
+  Dext.Swagger.Middleware,
   Blueprint.Api.Scope,
-  Blueprint.Api.Routes,
+  Blueprint.Api.Transport,
+  Blueprint.Api.Middleware,
+  Blueprint.Api.Server.Host,
+  Blueprint.Api.Controllers.Health,
+  Blueprint.Api.Controllers.Auth,
+  Blueprint.Api.Controllers.Customers,
+  Blueprint.Api.Controllers.Users,
+  Blueprint.Api.Controllers.Roles,
+  Blueprint.Api.Controllers.Observability,
+  Blueprint.Api.Controllers.Preferences,
   Blueprint.Infrastructure.Persistence;
 
 var
   Port: Integer;
   DbPath, ClientLib, SeedLogin, SeedPassword: string;
+  App: IWebApplication;
 
 procedure LogStartup;
 var Scope: TApiScope;
@@ -43,7 +56,7 @@ begin
   Scope := TApiScope.Create('blueprint', '', NewCorrelationId);
   try
     Scope.SetBootstrapActor;
-    Scope.Admin.BootstrapAdmin(SeedLogin, SeedPassword);
+    Scope.Bootstrap.Execute(SeedLogin, SeedPassword);
   finally
     Scope.Free;
   end;
@@ -70,8 +83,25 @@ begin
     Halt(0);
   end;
 
-  RegisterApiRoutes('blueprint');
+  App := WebApplication;
+  App.Services.AddControllers;
+
+  // Registered first: the scope middleware is the outermost layer, so every
+  // request owns its persistence context and every failure is serialized.
+  // Unwrap exposes the IApplicationBuilder overload that accepts a middleware
+  // instance; the TAppBuilder record helper only forwards TClass overloads.
+  App.Builder.Unwrap.UseMiddleware(TApiScopeMiddleware.Create('blueprint'));
+
+  // MapControllers must precede UseSwagger: the Swagger middleware caches the
+  // routes registered so far when it is constructed.
+  App.MapControllers;
+  TSwaggerExtensions.UseSwagger(App.Builder, TOpenAPIOptions.Default);
+
+  // Dext's bundled Indy host binds every interface; the public surface must
+  // stay on loopback only.
+  App.UseServerFactory(LoopbackServerFactory());
+
   LogStartup;
   Writeln('Blueprint API at http://127.0.0.1:', Port, ' (loopback only)');
-  THorse.Listen(Port, '127.0.0.1');
+  App.Run(Port);
 end.

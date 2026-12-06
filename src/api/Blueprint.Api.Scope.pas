@@ -2,15 +2,39 @@ unit Blueprint.Api.Scope;
 
 // Per-HTTP-request composition. Every request owns one FireDAC connection and
 // one transaction boundary; nothing here is shared with another worker thread.
+// The scope is UI-agnostic and exposes only one explicit use case per getter.
 
 interface
 
 uses
   System.SysUtils,
   Blueprint.Domain.Ports, Blueprint.Domain.Management,
-  Blueprint.Application.Administration, Blueprint.Application.Customers,
+  Blueprint.Application.Authorization,
+  Blueprint.Application.Authentication.Authenticate,
+  Blueprint.Application.Authentication.Login,
+  Blueprint.Application.Authentication.Logout,
+  Blueprint.Application.Bootstrap.BootstrapAdministrator,
+  Blueprint.Application.Customers.CreateCustomer,
+  Blueprint.Application.Customers.UpdateCustomer,
+  Blueprint.Application.Customers.DeleteCustomer,
+  Blueprint.Application.Customers.GetCustomer,
+  Blueprint.Application.Customers.ListCustomers,
+  Blueprint.Application.Users.CreateUser,
+  Blueprint.Application.Users.UpdateUser,
+  Blueprint.Application.Users.DeleteUser,
+  Blueprint.Application.Users.ListUsers,
+  Blueprint.Application.Roles.CreateRole,
+  Blueprint.Application.Roles.UpdateRole,
+  Blueprint.Application.Roles.DeleteRole,
+  Blueprint.Application.Roles.ListRoles,
+  Blueprint.Application.Audit.ListAuditEvents,
+  Blueprint.Application.Logs.ListSystemLogs,
+  Blueprint.Application.Dashboard.GetDashboard,
+  Blueprint.Application.Preferences.GetPreferences,
+  Blueprint.Application.Preferences.SavePreferences,
   Blueprint.Infrastructure.Persistence, Blueprint.Infrastructure.Management,
-  Blueprint.Infrastructure.Passwords;
+  Blueprint.Infrastructure.Passwords,
+  Dext.Web.Interfaces;
 
 type
   TApiScope = class
@@ -28,20 +52,56 @@ type
     FCustomerQueries: ICustomerQueries;
     FPreferences: IUserPreferencesRepository;
     FPasswords: IPasswordService;
-    FAccess: IAuthorization;
-    FAuthentication: TAuthentication;
-    FAdministration: TAdministration;
-    FCustomers: TCustomersUseCase;
+    FAccess: IIdentityPolicy;
+    FAuthenticate: TAuthenticate;
+    FLogin: TLogin;
+    FLogout: TLogout;
+    FCreateCustomer: TCreateCustomer;
+    FUpdateCustomer: TUpdateCustomer;
+    FDeleteCustomer: TDeleteCustomer;
+    FGetCustomer: TGetCustomer;
+    FListCustomers: TListCustomers;
+    FCreateUser: TCreateUser;
+    FUpdateUser: TUpdateUser;
+    FDeleteUser: TDeleteUser;
+    FListUsers: TListUsers;
+    FCreateRole: TCreateRole;
+    FUpdateRole: TUpdateRole;
+    FDeleteRole: TDeleteRole;
+    FListRoles: TListRoles;
+    FListAuditEvents: TListAuditEvents;
+    FListSystemLogs: TListSystemLogs;
+    FGetDashboard: TGetDashboard;
+    FGetPreferences: TGetPreferences;
+    FSavePreferences: TSavePreferences;
   public
     constructor Create(const AConnectionName, AToken, ACorrelationId: string);
     destructor Destroy; override;
     procedure Authenticate;
     // Used only by the local bootstrap command, which has no signed-in user.
     procedure SetBootstrapActor;
-    function Auth: TAuthentication;
-    function Admin: TAdministration;
-    function Customers: TCustomersUseCase;
-    function Events: IObservabilityRepository;
+    function Bootstrap: TBootstrapAdministrator;
+    function AuthenticateToken: TAuthenticate;
+    function Login: TLogin;
+    function Logout: TLogout;
+    function CreateCustomer: TCreateCustomer;
+    function UpdateCustomer: TUpdateCustomer;
+    function DeleteCustomer: TDeleteCustomer;
+    function GetCustomer: TGetCustomer;
+    function ListCustomers: TListCustomers;
+    function CreateUser: TCreateUser;
+    function UpdateUser: TUpdateUser;
+    function DeleteUser: TDeleteUser;
+    function ListUsers: TListUsers;
+    function CreateRole: TCreateRole;
+    function UpdateRole: TUpdateRole;
+    function DeleteRole: TDeleteRole;
+    function ListRoles: TListRoles;
+    function ListAuditEvents: TListAuditEvents;
+    function ListSystemLogs: TListSystemLogs;
+    function GetDashboard: TGetDashboard;
+    function GetPreferences: TGetPreferences;
+    function SavePreferences: TSavePreferences;
     // Best-effort technical log row in its own transaction; never raises.
     procedure LogEvent(const ALevel, AEvent, AMessage: string);
     // Best-effort technical log for a failed request; never raises.
@@ -55,17 +115,25 @@ type
 // ones without hashing a fresh dummy on every request.
 function DummyPasswordHash: string;
 
+const
+  ScopeKey = 'blueprint.scope';
+
+function ScopeOf(AContext: IHttpContext): TApiScope;
+procedure SetScopeOf(AContext: IHttpContext; AScope: TApiScope);
+procedure ClearScopeOf(AContext: IHttpContext);
+
 implementation
 
 uses
-  System.SyncObjs;
+  System.SyncObjs, System.Rtti;
 
 var
   GDummyHash: string = '';
   GDummyLock: TCriticalSection;
 
 function DummyPasswordHash: string;
-var Passwords: IPasswordService;
+var
+  Passwords: IPasswordService;
 begin
   if GDummyHash = '' then
   begin
@@ -81,6 +149,27 @@ begin
     end;
   end;
   Result := GDummyHash;
+end;
+
+function ScopeOf(AContext: IHttpContext): TApiScope;
+var
+  Value: TValue;
+begin
+  Result := nil;
+  if (AContext = nil) or (AContext.Items = nil) then
+    Exit;
+  if AContext.Items.TryGetValue(ScopeKey, Value) and Value.IsObject then
+    Result := TApiScope(Value.AsObject);
+end;
+
+procedure SetScopeOf(AContext: IHttpContext; AScope: TApiScope);
+begin
+  AContext.Items.AddOrSetValue(ScopeKey, TValue.From<TObject>(AScope));
+end;
+
+procedure ClearScopeOf(AContext: IHttpContext);
+begin
+  AContext.Items.Remove(ScopeKey);
 end;
 
 constructor TApiScope.Create(const AConnectionName, AToken, ACorrelationId: string);
@@ -99,15 +188,32 @@ begin
   FPreferences := TUserPreferencesRepository.Create(FPersistence);
   FPasswords := TWindowsPasswordService.Create;
   FAccess := TIdentityPolicy.Create(FIdentity);
-  FAuthentication := TAuthentication.Create(FAccounts, FSessions, FPersistence,
-    FPasswords, DummyPasswordHash);
+  FAuthenticate := TAuthenticate.Create(FSessions, FPersistence, FPasswords);
 end;
 
 destructor TApiScope.Destroy;
 begin
-  FreeAndNil(FCustomers);
-  FreeAndNil(FAdministration);
-  FreeAndNil(FAuthentication);
+  FreeAndNil(FSavePreferences);
+  FreeAndNil(FGetPreferences);
+  FreeAndNil(FGetDashboard);
+  FreeAndNil(FListSystemLogs);
+  FreeAndNil(FListAuditEvents);
+  FreeAndNil(FListRoles);
+  FreeAndNil(FDeleteRole);
+  FreeAndNil(FUpdateRole);
+  FreeAndNil(FCreateRole);
+  FreeAndNil(FListUsers);
+  FreeAndNil(FDeleteUser);
+  FreeAndNil(FUpdateUser);
+  FreeAndNil(FCreateUser);
+  FreeAndNil(FListCustomers);
+  FreeAndNil(FGetCustomer);
+  FreeAndNil(FDeleteCustomer);
+  FreeAndNil(FUpdateCustomer);
+  FreeAndNil(FCreateCustomer);
+  FreeAndNil(FLogout);
+  FreeAndNil(FLogin);
+  FreeAndNil(FAuthenticate);
   FAccess := nil;
   FPreferences := nil;
   FCustomerQueries := nil;
@@ -123,11 +229,11 @@ end;
 
 procedure TApiScope.Authenticate;
 begin
-  if FToken = '' then raise EAuthentication.Create('Authentication required.');
-  FIdentity := FAuthentication.Authenticate(FToken);
+  if FToken = '' then
+    raise EAuthentication.Create('Authentication required.');
+  FIdentity := FAuthenticate.Execute(FToken);
   FPersistence.SetActor(FIdentity.UserId);
   FAccess := TIdentityPolicy.Create(FIdentity);
-  FreeAndNil(FAdministration);
 end;
 
 procedure TApiScope.SetBootstrapActor;
@@ -137,31 +243,164 @@ begin
   FPersistence.SetActor('00000000-0000-0000-0000-000000000000');
 end;
 
-function TApiScope.Auth: TAuthentication;
+function TApiScope.Bootstrap: TBootstrapAdministrator;
 begin
-  Result := FAuthentication;
+  Result := TBootstrapAdministrator.Create(FAccounts, FRoles, FPersistence,
+    FPersistence, FPasswords, FEvents);
 end;
 
-function TApiScope.Admin: TAdministration;
+function TApiScope.AuthenticateToken: TAuthenticate;
 begin
-  if FAdministration = nil then
-    FAdministration := TAdministration.Create(FAccounts, FRoles, FSessions,
-      FEvents, FCustomerQueries, FPreferences, FPersistence, FPersistence,
-      FAccess, FPasswords, FIdentity.UserId);
-  Result := FAdministration;
+  Result := FAuthenticate;
 end;
 
-function TApiScope.Customers: TCustomersUseCase;
+function TApiScope.Login: TLogin;
 begin
-  if FCustomers = nil then
-    FCustomers := TCustomersUseCase.Create(FPersistence, FPersistence,
+  if FLogin = nil then
+    FLogin := TLogin.Create(FAccounts, FSessions, FPersistence, FPasswords,
+      DummyPasswordHash);
+  Result := FLogin;
+end;
+
+function TApiScope.Logout: TLogout;
+begin
+  if FLogout = nil then
+    FLogout := TLogout.Create(FSessions, FPersistence, FPasswords);
+  Result := FLogout;
+end;
+
+function TApiScope.CreateCustomer: TCreateCustomer;
+begin
+  if FCreateCustomer = nil then
+    FCreateCustomer := TCreateCustomer.Create(FPersistence, FPersistence,
       FPersistence, FAccess, FPersistence);
-  Result := FCustomers;
+  Result := FCreateCustomer;
 end;
 
-function TApiScope.Events: IObservabilityRepository;
+function TApiScope.UpdateCustomer: TUpdateCustomer;
 begin
-  Result := FEvents;
+  if FUpdateCustomer = nil then
+    FUpdateCustomer := TUpdateCustomer.Create(FPersistence, FPersistence,
+      FAccess, FPersistence);
+  Result := FUpdateCustomer;
+end;
+
+function TApiScope.DeleteCustomer: TDeleteCustomer;
+begin
+  if FDeleteCustomer = nil then
+    FDeleteCustomer := TDeleteCustomer.Create(FPersistence, FPersistence,
+      FAccess, FPersistence);
+  Result := FDeleteCustomer;
+end;
+
+function TApiScope.GetCustomer: TGetCustomer;
+begin
+  if FGetCustomer = nil then
+    FGetCustomer := TGetCustomer.Create(FPersistence, FPersistence, FAccess);
+  Result := FGetCustomer;
+end;
+
+function TApiScope.ListCustomers: TListCustomers;
+begin
+  if FListCustomers = nil then
+    FListCustomers := TListCustomers.Create(FCustomerQueries, FPersistence,
+      FAccess);
+  Result := FListCustomers;
+end;
+
+function TApiScope.CreateUser: TCreateUser;
+begin
+  if FCreateUser = nil then
+    FCreateUser := TCreateUser.Create(FAccounts, FRoles, FPersistence,
+      FPersistence, FAccess, FPasswords, FEvents);
+  Result := FCreateUser;
+end;
+
+function TApiScope.UpdateUser: TUpdateUser;
+begin
+  if FUpdateUser = nil then
+    FUpdateUser := TUpdateUser.Create(FAccounts, FRoles, FSessions,
+      FPersistence, FAccess, FPasswords, FEvents);
+  Result := FUpdateUser;
+end;
+
+function TApiScope.DeleteUser: TDeleteUser;
+begin
+  if FDeleteUser = nil then
+    FDeleteUser := TDeleteUser.Create(FAccounts, FPersistence, FAccess, FEvents);
+  Result := FDeleteUser;
+end;
+
+function TApiScope.ListUsers: TListUsers;
+begin
+  if FListUsers = nil then
+    FListUsers := TListUsers.Create(FAccounts, FPersistence, FAccess);
+  Result := FListUsers;
+end;
+
+function TApiScope.CreateRole: TCreateRole;
+begin
+  if FCreateRole = nil then
+    FCreateRole := TCreateRole.Create(FRoles, FPersistence, FPersistence,
+      FAccess, FEvents);
+  Result := FCreateRole;
+end;
+
+function TApiScope.UpdateRole: TUpdateRole;
+begin
+  if FUpdateRole = nil then
+    FUpdateRole := TUpdateRole.Create(FRoles, FPersistence, FAccess, FEvents);
+  Result := FUpdateRole;
+end;
+
+function TApiScope.DeleteRole: TDeleteRole;
+begin
+  if FDeleteRole = nil then
+    FDeleteRole := TDeleteRole.Create(FRoles, FPersistence, FAccess, FEvents);
+  Result := FDeleteRole;
+end;
+
+function TApiScope.ListRoles: TListRoles;
+begin
+  if FListRoles = nil then
+    FListRoles := TListRoles.Create(FRoles, FPersistence, FAccess);
+  Result := FListRoles;
+end;
+
+function TApiScope.ListAuditEvents: TListAuditEvents;
+begin
+  if FListAuditEvents = nil then
+    FListAuditEvents := TListAuditEvents.Create(FEvents, FPersistence, FAccess);
+  Result := FListAuditEvents;
+end;
+
+function TApiScope.ListSystemLogs: TListSystemLogs;
+begin
+  if FListSystemLogs = nil then
+    FListSystemLogs := TListSystemLogs.Create(FEvents, FPersistence, FAccess);
+  Result := FListSystemLogs;
+end;
+
+function TApiScope.GetDashboard: TGetDashboard;
+begin
+  if FGetDashboard = nil then
+    FGetDashboard := TGetDashboard.Create(FEvents, FPersistence, FAccess);
+  Result := FGetDashboard;
+end;
+
+function TApiScope.GetPreferences: TGetPreferences;
+begin
+  if FGetPreferences = nil then
+    FGetPreferences := TGetPreferences.Create(FPreferences, FPersistence, FAccess);
+  Result := FGetPreferences;
+end;
+
+function TApiScope.SavePreferences: TSavePreferences;
+begin
+  if FSavePreferences = nil then
+    FSavePreferences := TSavePreferences.Create(FPreferences, FPersistence,
+      FAccess);
+  Result := FSavePreferences;
 end;
 
 procedure TApiScope.LogEvent(const ALevel, AEvent, AMessage: string);
