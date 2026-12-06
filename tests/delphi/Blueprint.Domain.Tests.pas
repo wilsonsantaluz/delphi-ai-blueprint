@@ -13,11 +13,20 @@ type
     [Test] procedure RejectsInvalidEmail;
     [Test] procedure RejectsNonIncreasingVersion;
     [Test] procedure AllowsChangingCustomer;
+    [Test] procedure RejectsMalformedUuid;
+    [Test] procedure RejectsWrongLengthUuid;
+  end;
+
+  [TestFixture]
+  TPageQueryTests = class
+  public
+    [Test] procedure AcceptsSortFieldAndDirection;
+    [Test] procedure RejectsInvalidSortToken;
   end;
 
 implementation
 
-uses System.SysUtils, Blueprint.Domain.Errors;
+uses System.SysUtils, Blueprint.Domain.Errors, Blueprint.Domain.Management;
 
 const
   ExampleId = '123e4567-e89b-42d3-a456-426614174000';
@@ -81,7 +90,60 @@ begin
   finally C.Free end;
 end;
 
+procedure TCustomerDomainTests.RejectsMalformedUuid;
+begin
+  Assert.WillRaise(procedure
+    var C: TCustomer;
+    begin
+      C := TCustomer.Create('zzze4567-e89b-42d3-a456-426614174000', 'Ada', '');
+      C.Free;
+    end, EDomainValidation);
+end;
+
+procedure TCustomerDomainTests.RejectsWrongLengthUuid;
+begin
+  Assert.WillRaise(procedure
+    var C: TCustomer;
+    begin
+      C := TCustomer.Create('{123e4567-e89b-42d3-a456-426614174000}', 'Ada', '');
+      C.Free;
+    end, EDomainValidation);
+end;
+
+function SortRejected(const ASort: string): Boolean;
+var Q: TPageQuery;
+begin
+  Q.Page := 1;
+  Q.PageSize := 20;
+  Q.Search := '';
+  Q.Sort := ASort;
+  try
+    Q.Validate;
+    Result := False;
+  except
+    on E: EDomainValidation do Result := True;
+  end;
+end;
+
+procedure TPageQueryTests.AcceptsSortFieldAndDirection;
+begin
+  Assert.IsFalse(SortRejected(''));
+  Assert.IsFalse(SortRejected('name'));
+  Assert.IsFalse(SortRejected('-occurred_at'));
+  Assert.IsFalse(SortRejected('FIELD_1'));
+end;
+
+procedure TPageQueryTests.RejectsInvalidSortToken;
+begin
+  Assert.IsTrue(SortRejected('-'));
+  Assert.IsTrue(SortRejected('1name'));
+  Assert.IsTrue(SortRejected('name;drop'));
+  Assert.IsTrue(SortRejected('name desc'));
+  Assert.IsTrue(SortRejected(StringOfChar('a', 41)));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TCustomerDomainTests);
+  TDUnitX.RegisterTestFixture(TPageQueryTests);
 
 end.

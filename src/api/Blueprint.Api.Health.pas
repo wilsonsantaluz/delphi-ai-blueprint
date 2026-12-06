@@ -8,7 +8,7 @@ implementation
 
 uses Horse;
 
-// Minimal standalone real Horse API example, not yet compiled in this repository.
+// Minimal standalone Horse API; see docs/validation.md for host evidence.
 // Source signature based on the pinned Horse 3.3.16 integration used in RhemAlice Food.
 procedure RegisterHealthRoute;
 begin

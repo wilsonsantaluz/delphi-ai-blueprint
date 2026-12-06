@@ -49,6 +49,45 @@ def run_tests() -> None:
     cmd(str(executable))
     print("DUnitX executable finished successfully.", flush=True)
 
+def existing_artifact(env: str, default: Path) -> Path:
+    raw = os.environ.get(env)
+    path = Path(raw) if raw else default
+    if not path.is_file():
+        raise RuntimeError(
+            f"NOT VERIFIED: missing compiled artifact {path}; build it first or set {env}."
+        )
+    return path
+
+def integration() -> None:
+    """Run the real Firebird/API/desktop integration runner on this host."""
+    firebird_root = Path(
+        os.environ.get("BLUEPRINT_FIREBIRD_ROOT")
+        or ROOT / "build" / "firebird-5.0.4-x86"
+    )
+    if not (firebird_root / "isql.exe").is_file() or not (firebird_root / "fbclient.dll").is_file():
+        raise RuntimeError(
+            f"NOT VERIFIED: Firebird runtime missing at {firebird_root}; "
+            "run scripts/prepare-deps.ps1 or set BLUEPRINT_FIREBIRD_ROOT."
+        )
+    api = existing_artifact("BLUEPRINT_API_EXE", ROOT / "build" / "Win32" / "bin" / "Blueprint.Api.Server.exe")
+    desktop = existing_artifact("BLUEPRINT_DESKTOP_EXE", ROOT / "build" / "Win32" / "bin" / "Blueprint.Desktop.exe")
+    runner = SCRIPTS / "integration.ps1"
+    args = [
+        "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(runner),
+        "-FirebirdRoot", str(firebird_root),
+        "-ApiExe", str(api),
+        "-DesktopExe", str(desktop),
+    ]
+    if os.environ.get("BLUEPRINT_SKIP_DESKTOP") == "1":
+        args.append("-SkipDesktop")
+    try:
+        cmd(*args)
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(
+            f"Integration runner failed (exit {e.returncode}); see the PASS/FAIL lines above."
+        ) from e
+    print("FULL PASS: static checks, DUnitX, disposable Firebird, live API and desktop launch.", flush=True)
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("profile", choices=("fast", "regression", "full"), nargs="?", default="fast")
@@ -57,10 +96,7 @@ def main() -> int:
     if args.profile in ("regression", "full"):
         run_tests()
     if args.profile == "full":
-        require("API executable", "BLUEPRINT_API_EXE")
-        require("Desktop executable", "BLUEPRINT_DESKTOP_EXE")
-        require("Firebird integration evidence", "BLUEPRINT_DB_EVIDENCE")
-        raise RuntimeError("Full integration still requires real API/desktop/database execution and review; artifact presence alone is not verification.")
+        integration()
     print(f"{args.profile.upper()} PASS", flush=True)
     return 0
 

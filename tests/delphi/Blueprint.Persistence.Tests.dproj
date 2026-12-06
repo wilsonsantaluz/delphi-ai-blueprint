@@ -1,0 +1,21 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{7527BC90-C4ED-4495-806C-C7C52A9004E1}</ProjectGuid>
+    <ProjectVersion>20.3</ProjectVersion><FrameworkType>VCL</FrameworkType>
+    <MainSource>Blueprint.Persistence.Tests.dpr</MainSource><AppType>Console</AppType>
+    <Config Condition="'$(Config)'==''">Release</Config>
+    <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    <Base>true</Base><TargetedPlatforms>1</TargetedPlatforms>
+    <DCC_Namespace>System;System.Win;Winapi;Vcl;Data;Xml</DCC_Namespace>
+    <DCC_UnitSearchPath>..\..\src\infrastructure;..\..\build\deps\trysil\Trysil;..\..\build\deps\trysil\Trysil\Data;..\..\build\deps\trysil\Trysil\Data\FireDAC;..\..\build\deps\trysil\Trysil\Data\SqlSyntax;..\..\src\domain;..\..\src\application;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
+    <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
+    <DCC_DebugInformation>0</DCC_DebugInformation>
+  </PropertyGroup>
+  <ItemGroup>
+    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>
+    <BuildConfiguration Include="Release"><Key>Base</Key></BuildConfiguration>
+  </ItemGroup>
+  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" />
+</Project>
+

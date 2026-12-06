@@ -1,0 +1,801 @@
+openapi: 3.0.3
+info:
+  title: Delphi AI Blueprint API
+  version: 1.0.0
+  description: |
+    Horse API for the Delphi AI Blueprint demo. Loopback-only development
+    service. Every request is authenticated with a bearer session token except
+    /health and /v1/auth/login. Permissions are deny-by-default and listed in
+    docs/api/contracts.md.
+  license:
+    name: MIT
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local default port
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Customers
+  - name: Users
+  - name: Roles
+  - name: Observability
+  - name: Settings
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Server is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create a session
+      description: Five failures per remote address and login within 60 seconds answer 429.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  maxLength: 100
+                password:
+                  type: string
+                  maxLength: 256
+                  format: password
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current session
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/Error'
+  /v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current identity and permissions
+      responses:
+        '200':
+          description: Identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+        '401':
+          $ref: '#/components/responses/Error'
+  /v1/permissions:
+    get:
+      tags: [Auth]
+      summary: Permission catalog
+      responses:
+        '200':
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+  /v1/customers:
+    get:
+      tags: [Customers]
+      summary: List customers
+      description: Requires customers.read. Search matches the customer name; sort accepts name, email, version (prefix with "-" for descending).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Page of customers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [Customers]
+      summary: Create a customer
+      description: Requires customers.write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/customers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Customers]
+      summary: Get a customer
+      description: Requires customers.read.
+      responses:
+        '200':
+          description: Customer
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags: [Customers]
+      summary: Update a customer
+      description: Requires customers.write and a matching If-Match version.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '412':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Customers]
+      summary: Delete a customer
+      description: Requires customers.delete and a matching If-Match version.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/Error'
+        '412':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+  /v1/users:
+    get:
+      tags: [Users]
+      summary: List users
+      description: Requires users.manage. Sort accepts login, display_name, active, version.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Page of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [Users]
+      summary: Create a user
+      description: Requires users.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Users]
+      summary: Update a user
+      description: Requires users.manage and If-Match. The actor's own account cannot be deactivated or stripped of roles.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '412':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Users]
+      summary: Delete a user
+      description: Requires users.manage and If-Match. The actor's own account cannot be deleted.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Deleted
+        '412':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+  /v1/roles:
+    get:
+      tags: [Roles]
+      summary: List roles
+      description: Requires roles.manage. Sort accepts code, display_name, version.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Page of roles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePage'
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [Roles]
+      summary: Create a role
+      description: Requires roles.manage. Permissions must come from the fixed catalog.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/roles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Roles]
+      summary: Update a role
+      description: Requires roles.manage and If-Match. The built-in administrator role is protected.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '412':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Roles]
+      summary: Delete a role
+      description: Requires roles.manage and If-Match. The built-in administrator role is protected.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Deleted
+        '412':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+  /v1/audit-logs:
+    get:
+      tags: [Observability]
+      summary: List business audit events
+      description: Requires audit.read. Sort accepts action, actor_id, entity_type, correlation_id, occurred_at.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Page of audit events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '403':
+          $ref: '#/components/responses/Error'
+  /v1/system-logs:
+    get:
+      tags: [Observability]
+      summary: List technical logs
+      description: Requires logs.read. Sort accepts level, event_name, message, correlation_id, occurred_at.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Page of technical logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemLogPage'
+        '403':
+          $ref: '#/components/responses/Error'
+  /v1/dashboard:
+    get:
+      tags: [Observability]
+      summary: Dashboard counters
+      description: Requires dashboard.read.
+      responses:
+        '200':
+          description: Counters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '403':
+          $ref: '#/components/responses/Error'
+  /v1/settings/preferences:
+    get:
+      tags: [Settings]
+      summary: Read the current user's appearance preferences
+      responses:
+        '200':
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          $ref: '#/components/responses/Error'
+    put:
+      tags: [Settings]
+      summary: Save the current user's appearance preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+      responses:
+        '200':
+          description: Saved preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+        maxLength: 120
+    Sort:
+      name: sort
+      in: query
+      description: Field name, optionally prefixed with "-" for descending.
+      schema:
+        type: string
+        pattern: '^-?[A-Za-z][A-Za-z0-9_]*$'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Version returned in ETag, for example "3".
+      schema:
+        type: string
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  headers:
+    ETag:
+      description: Entity version, for example "1".
+      schema:
+        type: string
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        request_id:
+          type: string
+    Session:
+      type: object
+      properties:
+        token:
+          type: string
+          description: 64-character hex bearer token
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/Identity'
+    Identity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+    CustomerInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          maxLength: 254
+          nullable: true
+    Customer:
+      allOf:
+        - $ref: '#/components/schemas/CustomerInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              minimum: 1
+    CustomerPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        sort:
+          type: string
+    UserInput:
+      type: object
+      required: [login, display_name]
+      properties:
+        login:
+          type: string
+          maxLength: 100
+        display_name:
+          type: string
+          maxLength: 120
+        active:
+          type: boolean
+          default: true
+        role_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        password:
+          type: string
+          format: password
+          description: Required when creating; optional on update.
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        login:
+          type: string
+        display_name:
+          type: string
+        active:
+          type: boolean
+        version:
+          type: integer
+        role_ids:
+          type: array
+          items:
+            type: string
+    UserPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        sort:
+          type: string
+    RoleInput:
+      type: object
+      required: [code, display_name]
+      properties:
+        code:
+          type: string
+          maxLength: 80
+        display_name:
+          type: string
+          maxLength: 120
+        permissions:
+          type: array
+          items:
+            type: string
+    Role:
+      allOf:
+        - $ref: '#/components/schemas/RoleInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+    RolePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        sort:
+          type: string
+    AuditEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        actor_id:
+          type: string
+        action:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+        correlation_id:
+          type: string
+        occurred_at:
+          type: string
+    AuditPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        sort:
+          type: string
+    SystemLog:
+      type: object
+      properties:
+        id:
+          type: string
+        level:
+          type: string
+        event_name:
+          type: string
+        message:
+          type: string
+        correlation_id:
+          type: string
+        occurred_at:
+          type: string
+    SystemLogPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemLog'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        sort:
+          type: string
+    Dashboard:
+      type: object
+      properties:
+        customers:
+          type: integer
+        users:
+          type: integer
+        roles:
+          type: integer
+        audit_events:
+          type: integer
+    Preferences:
+      type: object
+      properties:
+        theme_mode:
+          type: string
+          enum: [light, dark]
+        palette:
+          type: string
+          enum: [sage-green, rhema-teal, ocean-blue, graphite, burgundy]

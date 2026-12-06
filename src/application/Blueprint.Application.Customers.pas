@@ -26,6 +26,7 @@ type
       const AUnitOfWork: IUnitOfWork; const AIds: IIdGenerator;
       const AAccess: IAuthorization; const AAudit: IAuditWriter);
     function CreateCustomer(const AName, AEmail: string): TCustomerResult;
+    function GetCustomer(const AId: string): TCustomerResult;
     function UpdateCustomer(const AId, AName, AEmail: string;
       const AExpectedVersion: Integer): TCustomerResult;
     procedure DeleteCustomer(const AId: string; const AExpectedVersion: Integer);
@@ -80,6 +81,30 @@ begin
   end;
 end;
 
+function TCustomersUseCase.GetCustomer(const AId: string): TCustomerResult;
+var
+  Customer: TCustomer;
+begin
+  FAccess.Require('customers.read');
+  if AId = '' then
+    raise EDomainValidation.Create('Customer ID is required.');
+  FUnitOfWork.BeginTransaction;
+  try
+    Customer := FRepository.FindById(AId);
+    try
+      if Customer = nil then
+        raise ECustomerNotFound.Create('Customer not found.');
+      Result := TCustomerResult.FromEntity(Customer);
+    finally
+      Customer.Free;
+    end;
+    FUnitOfWork.Commit;
+  except
+    FUnitOfWork.Rollback;
+    raise;
+  end;
+end;
+
 function TCustomersUseCase.UpdateCustomer(const AId, AName, AEmail: string;
   const AExpectedVersion: Integer): TCustomerResult;
 var
@@ -115,14 +140,25 @@ end;
 
 procedure TCustomersUseCase.DeleteCustomer(const AId: string;
   const AExpectedVersion: Integer);
+var
+  Customer: TCustomer;
 begin
   FAccess.Require('customers.delete');
   if AExpectedVersion < 1 then
     raise EDomainValidation.Create('Expected version is required.');
   FUnitOfWork.BeginTransaction;
   try
+    Customer := FRepository.FindById(AId);
+    try
+      if Customer = nil then
+        raise ECustomerNotFound.Create('Customer not found.');
+      if Customer.Version <> AExpectedVersion then
+        raise ECustomerVersionConflict.Create('Customer was modified.');
+    finally
+      Customer.Free;
+    end;
     if not FRepository.DeleteIfVersion(AId, AExpectedVersion) then
-      raise ECustomerVersionConflict.Create('Customer not found or version mismatch.');
+      raise ECustomerVersionConflict.Create('Customer was modified.');
     FAudit.Append('customers.deleted', AId);
     FUnitOfWork.Commit;
   except

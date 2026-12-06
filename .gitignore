@@ -1,5 +1,6 @@
 # Embarcadero / Delphi
 *.dcu
+*.res
 *.bpl
 *.dcp
 *.exe
