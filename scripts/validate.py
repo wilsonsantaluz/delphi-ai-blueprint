@@ -34,6 +34,7 @@ def static() -> None:
             raise RuntimeError(f"Rhema assets must remain external: {path}")
     cmd(sys.executable, str(SCRIPTS / "check_architecture.py"))
     cmd(sys.executable, str(SCRIPTS / "check_dfm.py"))
+    cmd(sys.executable, str(SCRIPTS / "check_icons.py"))
     cmd(sys.executable, str(SCRIPTS / "new_module.py"), "--name", "StaticExample", "--route", "static-example", "--dry-run")
     print("FAST PASS: source, boundaries and generator; no compiler invoked.", flush=True)
 
