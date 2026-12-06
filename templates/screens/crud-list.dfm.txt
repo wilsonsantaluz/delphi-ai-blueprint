@@ -1,0 +1,65 @@
+object __NAME__Frame: T__NAME__Frame
+  Left = 0
+  Top = 0
+  Width = 900
+  Height = 600
+  TabOrder = 0
+  {BlueprintCrud}
+  object PageBody: TRhemCard
+    Align = alClient
+    object ToolbarCard: TRhemCard
+      Align = alTop
+      Height = 56
+      object ButtonNew: TRhemButton
+        Left = 8
+        Top = 8
+        Width = 100
+        Height = 36
+        Caption = 'Novo'
+        Kind = bkPrimary
+        IconName = 'plus'
+      end
+      object ButtonEdit: TRhemButton
+        Left = 116
+        Top = 8
+        Width = 100
+        Height = 36
+        Caption = 'Editar'
+        IconName = 'edit'
+      end
+      object ButtonDelete: TRhemButton
+        Left = 224
+        Top = 8
+        Width = 110
+        Height = 36
+        Caption = 'Excluir'
+        Kind = bkDanger
+        IconName = 'trash'
+      end
+    end
+    object ListGrid: TRhemDataGrid
+      Align = alClient
+    end
+    object EditorCard: TRhemCard
+      Align = alClient
+      Visible = False
+      object ButtonSave: TRhemButton
+        Left = 8
+        Top = 8
+        Width = 100
+        Height = 36
+        Caption = 'Salvar'
+        Kind = bkPrimary
+        IconName = 'save'
+      end
+      object ButtonCancel: TRhemButton
+        Left = 116
+        Top = 8
+        Width = 110
+        Height = 36
+        Caption = 'Cancelar'
+        IconName = 'x'
+      end
+    end
+  end
+end
