@@ -1,6 +1,6 @@
 # Desktop design and Rhema VCL
 
-Visual dependency: [rhema-vcl v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0). Its source remains external. Do not duplicate tokens, icons or controls.
+Visual dependency: [rhema-vcl v0.1.2](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.2). Its source remains external. Do not duplicate tokens, icons or controls.
 
 - Every screen must be a separate Designer-compatible TFrame/TForm PAS/DFM pair with its own controller unit. All fixed controls and layout must be serialized in DFM. No Build/BuildEditor runtime construction of fixed screens. Dynamic data rows/cards are allowed.
 - Theme through `TRhemTheme.Configure(tmLight/tmDark, palette)`. Palette choices and custom tokens come from Rhema VCL, not this app.
@@ -13,4 +13,4 @@ Visual dependency: [rhema-vcl v0.1.0](https://github.com/wilsonsantaluz/rhema-vc
 - Do not hardcode accent colors in individual forms or DFM files.
 - Tiny visual change: deterministic DFM lint and incremental desktop compile; no API/database rebuild. Full visual evidence only at a human-approved checkpoint.
 
-See upstream [Rhema examples](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.0/docs/examples.md) and the [installed palette](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.0/docs/screenshots/designer-palette.png).
+See upstream [Rhema examples](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.2/docs/examples.md) and the [installed palette](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.2/docs/screenshots/designer-palette.png).

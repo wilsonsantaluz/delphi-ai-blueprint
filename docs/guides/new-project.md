@@ -36,7 +36,7 @@ so update `scripts/validate.py` to your own prefix in the same commit.
 
 - Put entities, invariants, DTOs and repository interfaces in `src/domain`.
 - Put use cases and authorization in `src/application`; they own transaction
-  boundaries and must not reference Horse, FireDAC, Trysil or VCL.
+  boundaries and must not reference Dext, FireDAC, Trysil or VCL.
 - Implement repository interfaces in `src/infrastructure`.
 - Keep UUID external identity and integer optimistic versions; never expose
   Trysil rowids.
@@ -58,8 +58,9 @@ Then:
 1. Add the migration under `database/migrations/` with the next number. Migrations
    are checksummed and must not contain `COMMIT`/`ROLLBACK`/`CONNECT` control
    statements.
-2. Extend the request scope in `src/api/Blueprint.Api.Scope.pas` and register
-   routes in `src/api/Blueprint.Api.Routes.pas`.
+2. Extend the request scope in `src/api/Blueprint.Api.Scope.pas` and register a
+   Dext attribute controller in `src/api/` (one controller unit per module),
+   mapping to application use cases.
 3. Whitelist sortable/searchable columns in the infrastructure page query; map
    API field names to columns explicitly.
 4. Add permissions to `PermissionNames` only when they are genuinely

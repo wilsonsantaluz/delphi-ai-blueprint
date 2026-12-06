@@ -9,7 +9,7 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 - Customers, users, roles, audit and logs are distinct modules. A GUI form has **no** SQL, domain rules or HTTP endpoints; use a screen controller.
 - Desktop calls the Dext API only. Request owns its persistence context; **never share FireDAC connections across worker threads**. Repositories do not commit; use cases/services define transaction boundaries.
 - Preserve UUID external identity, optimistic concurrency and scoped authorization. Do not expose the technical Trysil rowid.
-- Depend on Rhema VCL by release tag (v0.1.0 currently); never copy source files from its repository.
+- Depend on Rhema VCL by release tag (v0.1.2 currently); never copy source files from its repository.
 - Do not vendor proprietary Delphi or third-party artifacts. Record checked versions/licenses, avoid guessing unverified Dext/Trysil method signatures.
 
 ## Mandatory structure
@@ -22,6 +22,21 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 - Controllers own UI state, commands and API orchestration; views only bind/render and forward events. No HTTP client in views. Reuse shared DFM base frames only for common layout.
 - Application: one explicit use-case class/unit per business operation (CreateCustomer, UpdateCustomer, ListCustomers, etc.), injected ports, Execute method. No cross-module Administration facade owning business operations. API handlers delegate to use cases; bootstrap wires dependencies.
 - Templates and generators must produce this structure; do not bypass static checks.
+
+## Build evidence (mandatory)
+
+- Every change to Delphi source, `.dpr`/`.pas`, `.dfm` or `.dproj` must be compiled headlessly **before** it is reported as done. Static checks are not a substitute: `python scripts/validate.py fast` never proves that the code compiles.
+- Run the compiler and read its output:
+  ```
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Target All -RhemaVclRoot <rhema checkout>
+  ```
+  `-Target All` builds the two test projects, the API and the desktop; use the
+  single targets (`CoreTests`, `PersistenceTests`, `HealthApi`, `Desktop`) for a
+  narrower loop.
+- Treat every error, hint and warning emitted for **this repository's** code as a work item: fix it and re-run the same target until the output is clean. Hints from third-party sources (Rhema VCL, Dext, Trysil) are recorded as upstream, never "fixed" by editing the dependency.
+- Missing `uses` units, undeclared type mappings, missing `overload;` directives and captured `Result` in anonymous methods are exactly the defects the compiler catches; do not hand them off.
+- Every `.dproj` lists its units as `<DCCReference Include="...pas"/>` (forms also carry `<Form>`/`<FormType>`). An empty `DCCReference` list while units exist is a project-file defect, not a style choice: `DCC_UnitSearchPath` only makes compilation possible, it does not make the units visible in the IDE.
+- A build target that could not run (missing dependency checkout, absent database) is reported as **not verified**, with the exact command and the blocking reason. Never say "compiles", "IDE-validated" or "production-ready" without the command output as evidence, and record the exact command and result in docs/validation.md.
 
 ## Token budget discipline
 

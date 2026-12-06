@@ -1,6 +1,6 @@
 # Rhema VCL icon system — canonical
 
-The blueprint **consumes** the existing [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0); the icon resources and their renderer live **only in Rhema VCL**, not duplicated here.
+The blueprint **consumes** the existing [Rhema VCL v0.1.2](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.2); the icon resources and their renderer live **only in Rhema VCL**, not duplicated here.
 
 ## Usage
 
@@ -27,4 +27,4 @@ if TRhemIcons.Exists('save') then
   SaveButton.IconName := 'save';
 ```
 
-The names are examples, not a commitment that every string is available. The upstream library's Object Inspector editor and [icons guide](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.0/docs/icons.md) are authoritative.
+The names are examples, not a commitment that every string is available. The upstream library's Object Inspector editor and [icons guide](https://github.com/wilsonsantaluz/rhema-vcl/blob/v0.1.2/docs/icons.md) are authoritative.

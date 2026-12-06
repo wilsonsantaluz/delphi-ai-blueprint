@@ -6,15 +6,15 @@ Read `AGENTS.md`, `docs/validation.md`, then only relevant docs. Preserve commit
 
 ## Target
 
-Delphi 13 Florence, Win32 (first validation), Horse 3.3.16, Trysil v2.1.0, Firebird 5.0.4 Embedded and independently installed Rhema VCL v0.1.0.
+Delphi 13 Florence, Win32 (first validation), Dext v1.0.1, Trysil v2.1.0, Firebird 5.0.4 Embedded and independently installed Rhema VCL v0.1.2.
 
 ### Do the work in this order
 
 1. Verify `python scripts/validate.py fast` and `scripts/prepare-deps.ps1`. Confirm exact pinned source hashes; don't upgrade dependencies without recording changes.
 2. Build DUnitX core with `scripts/build.ps1 -Target CoreTests -Run`. Fix any Pascal/compiler issues without weakening architecture, version behavior or tests. Extend tests to cover Customers use cases, scoped transactions, rollback, authorization and optimistic concurrency.
-3. Compile and run the health-only Horse server with `-Target HealthApi`. Verify `GET /health` on loopback; no non-loopback exposure until authentication/TLS are properly implemented.
+3. Compile and run the health-only Dext server with `-Target HealthApi`. Verify `GET /health` on loopback; no non-loopback exposure until authentication/TLS are properly implemented.
 4. Test the Firebird 5 SQL in a fresh temporary database. Implement versioned/checksummed migrations and tests. Never open any existing client or RhemAlice database.
-5. Implement request-scoped FireDAC/Trysil context, row mappings, parameterized repositories, unit-of-work and safe cleanup. Domain and Application must remain independent of FireDAC/Horse/VCL. UUID IDs remain external; Trysil ROWID remains internal; ETag/If-Match is enforced.
+5. Implement request-scoped FireDAC/Trysil context, row mappings, parameterized repositories, unit-of-work and safe cleanup. Domain and Application must remain independent of FireDAC/Dext/VCL. UUID IDs remain external; Trysil ROWID remains internal; ETag/If-Match is enforced.
 6. Finish Customers REST CRUD, users, roles/RBAC, business audit and technical logs. Add authentication, secure password storage/verification with vetted primitives, deny-by-default permissions, error mapping and correlation IDs. No seeded production credentials, no plain text password storage.
 7. Compile `src/desktop/Blueprint.Desktop.dproj` using `RHEMA_VCL_ROOT`. Open the DFM in the Delphi Designer, validate visual and component registration. Complete the Shell and Customers browse/edit screens using controllers and the API only. Browse mode is grid-full; New/Edit shows embedded editor, Cancel hides it, Delete requires confirmation, no business logic in forms.
 8. Reuse Rhema VCL's **existing 63 icons** via `IconName`, `TitleIcon` and `TRhemIcons`; menu/CRUD examples already use verified names. Do not copy .res, Skia scripts or sources from Rhema. Theme via `TRhemTheme.Configure` and semantic tokens.
@@ -32,4 +32,4 @@ Delphi 13 Florence, Win32 (first validation), Horse 3.3.16, Trysil v2.1.0, Fireb
 
 ## Evidence to deliver
 
-Compiled project paths; exact Windows/Delphi target; Horse/Trysil/Firebird versions; real DUnitX counts; API integration/HTTP examples; generated temporary database/migrations outcome; designer screenshot, installed palette screenshot, light/dark runtime screenshots; commits and outstanding compatibility gaps.
+Compiled project paths; exact Windows/Delphi target; Dext/Trysil/Firebird versions; real DUnitX counts; API integration/HTTP examples; generated temporary database/migrations outcome; designer screenshot, installed palette screenshot, light/dark runtime screenshots; commits and outstanding compatibility gaps.

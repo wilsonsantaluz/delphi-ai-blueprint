@@ -2,9 +2,9 @@
 
 **Construa aplicações Delphi melhores. Gastando menos tokens.**
 
-Um projeto open source de referência para **Delphi 13 VCL + Horse + Trysil + Firebird 5 Embedded + Rhema VCL**, com arquitetura modular, escopo de persistência por requisição, casos de uso, controllers REST, MVC no desktop, RBAC, auditoria, logs técnicos, migrações versionadas, concorrência otimista e fluxo de trabalho enxuto para agentes de IA.
+Um projeto open source de referência para **Delphi 13 VCL + Dext + Trysil + Firebird 5 Embedded + Rhema VCL**, com arquitetura modular, escopo de persistência por requisição, casos de uso por operação, controllers de atributo Dext, MVC por tela no desktop, RBAC, auditoria, logs técnicos, migrações versionadas, concorrência otimista e fluxo de trabalho enxuto para agentes de IA.
 
-> **Estado atual: demonstração funcional em Windows, não um ERP de produção.** Compila no Delphi 13 Release/Win32; **38** testes DUnitX de núcleo, **6** testes reais de persistência Firebird, **5** cenários de migração e **52** asserções de integração HTTP passam no host registrado, e `python scripts/validate.py full` termina com código 0. A evidência visual (Designer, paletas, claro/escuro) é o portão final separado. Veja [evidências e limites](docs/validation.md). Nenhuma release definitiva foi publicada.
+> **Estado atual: migração em andamento.** O código está sendo migrado de Horse para Dext (ADR 000) e refatorado em unidades por módulo e por tela. A árvore atual passa apenas no perfil estático `fast`; os resultados de compilação, DUnitX, integração e validação visual da árvore anterior não se aplicam e precisam ser refeitos num host Delphi 13. Veja [evidências e limites](docs/validation.md). Nenhuma release definitiva foi publicada.
 
 ## O que a demonstração faz
 
@@ -17,7 +17,7 @@ Um projeto open source de referência para **Delphi 13 VCL + Horse + Trysil + Fi
 
 ## Início rápido
 
-Pré-requisitos: Delphi 13, PowerShell 5.1, Python 3.9+ e um checkout separado do [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0).
+Pré-requisitos: Delphi 13, PowerShell 5.1, Python 3.9+ e um checkout separado do [Rhema VCL v0.1.2](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.2).
 
 ```powershell
 powershell -NoProfile -File scripts/prepare-deps.ps1
@@ -41,7 +41,7 @@ python scripts/validate.py full
 ```text
 Desktop VCL + Rhema VCL   (sem acesso ao banco)
      | HTTP/JSON, ETag/If-Match
-Horse API  (rotas, DTOs, middleware, correlation IDs)
+Dext API  (controllers de atributo, DTOs, middleware, correlation IDs)
      |
 Application  (casos de uso, autorização, limites de transação)
      |
