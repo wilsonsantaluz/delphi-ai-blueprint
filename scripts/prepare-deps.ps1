@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 $target = Join-Path $root 'build\deps'
-foreach ($name in @('horse','trysil')) {
+foreach ($name in @('dext','trysil')) {
     $lock = Get-Content (Join-Path $root "dependencies\$name.lock.json") -Raw | ConvertFrom-Json
     $dest = Join-Path $target $name
     Write-Host "${name}: $($lock.tag) $($lock.commit) -> $dest"
@@ -19,4 +19,5 @@ foreach ($name in @('horse','trysil')) {
     $dirty = & git -C $dest status --porcelain --untracked-files=no
     if ($LASTEXITCODE -ne 0 -or $dirty) { throw "$name tracked files modified, refusing to continue" }
 }
-Write-Host 'Horse and Trysil checked against pinned commits. Firebird Embedded must be prepared separately from its locked official zip, after checksum verification.'
+Write-Host 'Dext and Trysil checked against pinned commits. Firebird Embedded must be prepared separately from its locked official zip, after checksum verification.'
+Write-Host 'Rhema VCL is installed from its own release tag (v0.1.2); its sources are never copied into this repository.'

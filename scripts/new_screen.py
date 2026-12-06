@@ -18,10 +18,12 @@ def main():
     substitutions = {
         "__NAME__": args.name,
         "__UNIT__": f"Blueprint.Desktop.{args.name}.Frame",
+        "__CONTROLLER_UNIT__": f"Blueprint.Desktop.{args.name}.Controller",
     }
     sources = {
         dest / f"Blueprint.Desktop.{args.name}.Frame.pas": ROOT / "templates/screens/crud-list.pas.txt",
         dest / f"Blueprint.Desktop.{args.name}.Frame.dfm": ROOT / "templates/screens/crud-list.dfm.txt",
+        dest / f"Blueprint.Desktop.{args.name}.Controller.pas": ROOT / "templates/screens/crud-controller.pas.txt",
     }
     for p in sources:
         if p.exists():

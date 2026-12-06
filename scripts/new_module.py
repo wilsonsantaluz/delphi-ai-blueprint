@@ -51,7 +51,7 @@ end.
 
 interface
 
-uses Blueprint.Domain.Entities.{singular};
+uses Blueprint.Domain.Entities.{singular}, Blueprint.Domain.Management;
 
 type
   // FindById transfers ownership of the entity to its caller.
@@ -59,33 +59,174 @@ type
     ['{{{guid}}}']
     function FindById(const AId: string): T{singular};
     procedure Add(const AEntity: T{singular});
+    function List(const Q: TPageQuery; out Total: Integer): TArray<T{singular}>;
   end;
 
 implementation
 
 end.
 """
-    app = f"""unit Blueprint.Application.{name};
+    types = f"""unit Blueprint.Application.{name}.Types;
+
+// Typed, transport-neutral inputs and results for the {name} use cases.
 
 interface
 
-uses Blueprint.Domain.Interfaces.{singular}Repository;
+uses Blueprint.Domain.Entities.{singular};
 
 type
-  T{name}UseCase = class
-  private
-    FRepository: I{singular}Repository;
-  public
-    constructor Create(const ARepository: I{singular}Repository);
-    // TODO: transactional, authorized, auditable CRUD methods.
+  T{singular}Result = record
+    Id: string;
+    Name: string;
+    class function FromEntity(const AEntity: T{singular}): T{singular}Result; static;
+  end;
+
+  TCreate{singular}Input = record
+    Name: string;
+  end;
+
+  T{name}ListResult = record
+    Items: TArray<T{singular}Result>;
+    Total: Integer;
   end;
 
 implementation
 
-constructor T{name}UseCase.Create(const ARepository: I{singular}Repository);
+class function T{singular}Result.FromEntity(
+  const AEntity: T{singular}): T{singular}Result;
+begin
+  Result.Id := AEntity.Id;
+  Result.Name := AEntity.Name;
+end;
+
+end.
+"""
+    create = f"""unit Blueprint.Application.{name}.Create{singular};
+
+// Use case: create one {singular}. Authorization and the transaction boundary
+// live here; the repository never commits.
+
+interface
+
+uses
+  Blueprint.Domain.Ports,
+  Blueprint.Domain.Entities.{singular},
+  Blueprint.Domain.Interfaces.{singular}Repository,
+  Blueprint.Application.Authorization,
+  Blueprint.Application.Transactions,
+  Blueprint.Application.{name}.Types;
+
+type
+  TCreate{singular} = class
+  private
+    FRepository: I{singular}Repository;
+    FUnitOfWork: IUnitOfWork;
+    FIds: IIdGenerator;
+    FPolicy: IIdentityPolicy;
+  public
+    constructor Create(const ARepository: I{singular}Repository;
+      const AUnitOfWork: IUnitOfWork; const AIds: IIdGenerator;
+      const APolicy: IIdentityPolicy);
+    function Execute(const AInput: TCreate{singular}Input): T{singular}Result;
+  end;
+
+implementation
+
+uses System.SysUtils;
+
+constructor TCreate{singular}.Create(const ARepository: I{singular}Repository;
+  const AUnitOfWork: IUnitOfWork; const AIds: IIdGenerator;
+  const APolicy: IIdentityPolicy);
 begin
   inherited Create;
+  if (ARepository = nil) or (AUnitOfWork = nil) or (AIds = nil) or
+     (APolicy = nil) then
+    raise EArgumentNilException.Create('Missing use-case dependency.');
   FRepository := ARepository;
+  FUnitOfWork := AUnitOfWork;
+  FIds := AIds;
+  FPolicy := APolicy;
+end;
+
+function TCreate{singular}.Execute(
+  const AInput: TCreate{singular}Input): T{singular}Result;
+var
+  Entity: T{singular};
+begin
+  FPolicy.Require('{route}.write');
+  Entity := T{singular}.Create(FIds.NewId, AInput.Name);
+  RunInTransaction(FUnitOfWork,
+    procedure
+    begin
+      // TODO: domain invariants and audit integration.
+      FRepository.Add(Entity);
+    end);
+  Result := T{singular}Result.FromEntity(Entity);
+end;
+
+end.
+"""
+    listing = f"""unit Blueprint.Application.{name}.List{name};
+
+// Use case: page {name}. Requires {route}.read.
+
+interface
+
+uses
+  Blueprint.Domain.Ports,
+  Blueprint.Domain.Management,
+  Blueprint.Domain.Entities.{singular},
+  Blueprint.Domain.Interfaces.{singular}Repository,
+  Blueprint.Application.Authorization,
+  Blueprint.Application.Transactions,
+  Blueprint.Application.{name}.Types;
+
+type
+  TList{name} = class
+  private
+    FRepository: I{singular}Repository;
+    FUnitOfWork: IUnitOfWork;
+    FPolicy: IIdentityPolicy;
+  public
+    constructor Create(const ARepository: I{singular}Repository;
+      const AUnitOfWork: IUnitOfWork; const APolicy: IIdentityPolicy);
+    function Execute(const AQuery: TPageQuery): T{name}ListResult;
+  end;
+
+implementation
+
+uses System.SysUtils;
+
+constructor TList{name}.Create(const ARepository: I{singular}Repository;
+  const AUnitOfWork: IUnitOfWork; const APolicy: IIdentityPolicy);
+begin
+  inherited Create;
+  if (ARepository = nil) or (AUnitOfWork = nil) or (APolicy = nil) then
+    raise EArgumentNilException.Create('Missing use-case dependency.');
+  FRepository := ARepository;
+  FUnitOfWork := AUnitOfWork;
+  FPolicy := APolicy;
+end;
+
+function TList{name}.Execute(const AQuery: TPageQuery): T{name}ListResult;
+var
+  Items: TArray<T{singular}>;
+  Total, I: Integer;
+begin
+  FPolicy.Require('{route}.read');
+  AQuery.Validate;
+  RunInTransaction(FUnitOfWork,
+    procedure
+    begin
+      Items := FRepository.List(AQuery, Total);
+    end);
+  SetLength(Result.Items, Length(Items));
+  for I := 0 to High(Items) do
+  begin
+    Result.Items[I] := T{singular}Result.FromEntity(Items[I]);
+    Items[I].Free;
+  end;
+  Result.Total := Total;
 end;
 
 end.
@@ -119,7 +260,7 @@ Proposed REST route: `/v1/{route}`
 - [ ] Domain invariants and value objects
 - [ ] Repository contract + Trysil adapter with scoped FireDAC transaction
 - [ ] Authorized application use cases and audit integration
-- [ ] Horse request/response adapters, If-Match/ETag and error mapping
+- [ ] Dext attribute controller, request/response binding, If-Match/ETag and error mapping
 - [ ] Rhema VCL browse-first grid, embedded editor, visual icon names verified
 - [ ] Migration and seed of fictional data only
 - [ ] DUnitX and API integration tests
@@ -130,7 +271,9 @@ This skeleton is generated, not an implementation claiming end-to-end behavior.
     return {
         f"Domain/Blueprint.Domain.Entities.{singular}.pas": entity,
         f"Domain/Blueprint.Domain.Interfaces.{singular}Repository.pas": port,
-        f"Application/Blueprint.Application.{name}.pas": app,
+        f"Application/Blueprint.Application.{name}.Types.pas": types,
+        f"Application/Blueprint.Application.{name}.Create{singular}.pas": create,
+        f"Application/Blueprint.Application.{name}.List{name}.pas": listing,
         f"Desktop/Blueprint.Desktop.{name}.Controller.pas": controller,
         "README.md": doc,
     }

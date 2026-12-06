@@ -25,15 +25,15 @@ $testProject = Join-Path $root 'tests\delphi\Blueprint.Tests.dproj'
 $apiProject = Join-Path $root 'src\api\Blueprint.Api.Server.dproj'
 $desktopProject = Join-Path $root 'src\desktop\Blueprint.Desktop.dproj'
 if ($Target -in @('CoreTests','All')) { BuildProject $testProject }
-if ($Target -eq 'PersistenceTests') { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Persistence.Tests.dproj') }
+if ($Target -in @('PersistenceTests','All')) { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Persistence.Tests.dproj') }
 if ($Target -in @('HealthApi','All')) {
-  if (-not (Test-Path (Join-Path $root 'build\deps\horse\src\Horse.pas'))) {
-    throw 'Pinned Horse sources unavailable. Run scripts/prepare-deps.ps1 first.'
+  if (-not (Test-Path (Join-Path $root 'build\deps\dext\Sources\Core\Dext.pas'))) {
+    throw 'Pinned Dext sources unavailable. Run scripts/prepare-deps.ps1 first.'
   }
   BuildProject $apiProject
 }
 if ($Target -in @('Desktop','All')) {
-  if (-not $RhemaVclRoot -or -not (Test-Path (Join-Path $RhemaVclRoot 'source\RhemaVCL.Controls.pas'))) { throw 'Rhema VCL source checkout missing. Set -RhemaVclRoot (v0.1.0).' }
+  if (-not $RhemaVclRoot -or -not (Test-Path (Join-Path $RhemaVclRoot 'source\RhemaVCL.Controls.pas'))) { throw 'Rhema VCL source checkout missing. Set -RhemaVclRoot (v0.1.2).' }
   $env:RHEMA_VCL_ROOT = (Resolve-Path -LiteralPath $RhemaVclRoot).Path
   BuildProject $desktopProject
 }

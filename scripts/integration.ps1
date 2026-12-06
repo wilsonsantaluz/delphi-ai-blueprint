@@ -3,10 +3,11 @@
   Real integration runner for `python scripts/validate.py full`.
 
   It creates a disposable Firebird 5 database, applies every migration, seeds a
-  throwaway administrator, starts the compiled Horse API, exercises the REST
+  throwaway administrator, starts the compiled Dext API, exercises the REST
   contract over HTTP (auth, RBAC, CRUD, ETag, sorting, pagination, audit,
-  technical logs, preferences), starts the compiled desktop executable once as
-  a launch check, and then removes the database and stops every process.
+  technical logs, preferences), and then removes the database and stops every
+  process. It never launches the desktop: visual review is manual and requires
+  explicit authorization.
 
   It never touches a business database and never prints a secret: the demo
   administrator password is generated per run and only lives in this process.
@@ -116,8 +117,7 @@ function Invoke-SqlFile([string]$Database, [string]$Sql) {
 foreach ($required in @(
   @{ Path = (Join-Path $FirebirdRoot 'isql.exe');   Label = 'Firebird isql.exe' },
   @{ Path = (Join-Path $FirebirdRoot 'fbclient.dll'); Label = 'Firebird fbclient.dll' },
-  @{ Path = $ApiExe;     Label = 'compiled API executable' },
-  @{ Path = $DesktopExe; Label = 'compiled desktop executable' }
+  @{ Path = $ApiExe;     Label = 'compiled API executable' }
 )) {
   if (-not (Test-Path -LiteralPath $required.Path)) {
     throw "NOT VERIFIED: missing $($required.Label) at $($required.Path). Build it first."
@@ -321,18 +321,11 @@ try {
   $afterLogout = Invoke-Api GET '/v1/auth/me' $null $adminToken
   Check ($afterLogout.Status -eq 401) 'revoked token is rejected with 401'
 
-  # ------------------------------------------------------------- desktop launch
-  if (-not $SkipDesktop) {
-    throw 'Interactive desktop launch is prohibited in automated integration. Launch manually.'
-    $env:BLUEPRINT_API_URL = $script:Base
-    $desktopProcess = Start-Process -FilePath $DesktopExe -PassThru
-    $script:Cleanup.Add({ if ($script:desktopProcess -and -not $script:desktopProcess.HasExited) { Stop-Process -Id $script:desktopProcess.Id -Force -ErrorAction SilentlyContinue } })
-    Start-Sleep -Seconds 4
-    $desktopProcess.Refresh()
-    Check (-not $desktopProcess.HasExited) 'desktop executable starts and stays running'
-  } else {
-    Write-Output 'SKIP desktop launch check (-SkipDesktop)'
-  }
+  # ------------------------------------------------------------- desktop
+  # The desktop is never launched or driven by this script. Automated GUI
+  # launch, screenshots and input control require explicit owner authorization
+  # and are outside validation.
+  Write-Output 'SKIP desktop launch: visual review is manual by project policy.'
 
   # ------------------------------------------------------------- verdict
   if ($script:Failures -gt 0) {

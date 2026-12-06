@@ -19,4 +19,4 @@ jobs:
         run: python scripts/new_screen.py --name Suppliers --dry-run
 
 # This workflow performs Python static checks only. It does not compile Delphi,
-# launch a Windows GUI, exercise Horse/Firebird or claim DUnitX coverage.
+# launch a Windows GUI, exercise Dext/Firebird or claim DUnitX coverage.

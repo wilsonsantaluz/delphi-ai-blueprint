@@ -6,6 +6,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BANNED = re.compile(r"(?im)^\s*(?:object|inherited)\s+\w+\s*:\s*(?:TStringGrid|TDBGrid|TListView|TActionList)\b")
+ROOT_OBJECT = re.compile(r"(?m)^(?:object|inherited)\s+(\w+)\s*:\s*(\w+)")
+NESTED_OBJECT = re.compile(r"(?m)^\s*(?:object|inherited)\s+\w+\s*:")
+ROOT_TAB_ORDER = re.compile(r"(?im)^\s*TabOrder\s*=")
 REQUIRED = {
     "PageBody": "TRhemCard",
     "ListGrid": "TRhemDataGrid",
@@ -25,6 +28,19 @@ def check() -> list[str]:
         match = BANNED.search(text)
         if match:
             errors.append(f"{path.relative_to(ROOT)}: unsupported legacy control {match.group(0).strip()}")
+        # The root frame/form is not a child control: it has no TabOrder in
+        # Delphi 13 (TFrame derives from TControl, not TWinControl). Only the
+        # root property block is checked; child controls keep their TabOrder.
+        root = ROOT_OBJECT.search(text)
+        if root:
+            block = text[root.end():]
+            nested = NESTED_OBJECT.search(block)
+            if nested:
+                block = block[:nested.start()]
+            if ROOT_TAB_ORDER.search(block):
+                errors.append(
+                    f"{path.relative_to(ROOT)}: root {root.group(2)} must not declare TabOrder"
+                )
         # Only claim mandatory CRUD structure for DFM explicitly designated as CRUD.
         if not path.name.endswith(".Frame.dfm"):
             continue
