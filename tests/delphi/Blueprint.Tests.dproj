@@ -108,6 +108,7 @@
     <DCCReference Include="Blueprint.Domain.Tests.pas"/>
     <DCCReference Include="Blueprint.Application.Tests.pas"/>
     <DCCReference Include="Blueprint.Management.Tests.pas"/>
+    <DCCReference Include="Blueprint.Tests.LeakMonitor.pas"/>
     <BuildConfiguration Include="Base">
       <Key>Base</Key>
     </BuildConfiguration>

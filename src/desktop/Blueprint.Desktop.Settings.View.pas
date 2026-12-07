@@ -33,6 +33,7 @@ type
     function ModeCode: string;
     function PaletteCode: string;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
     property OnPreferencesSaved: TNotifyEvent read FOnPreferencesSaved
@@ -58,6 +59,13 @@ begin
   Result := PaletteNames[0];
 end;
 
+destructor TSettingsView.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TSettingsView.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 var
@@ -65,6 +73,7 @@ var
   I: Integer;
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TSettingsController.Create(AApi);
 
   PaletteBox.Items.Clear;

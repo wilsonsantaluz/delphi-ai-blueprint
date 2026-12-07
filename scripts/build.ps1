@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('CoreTests','PersistenceTests','HealthApi','Desktop','All')][string]$Target = 'CoreTests',
+  [ValidateSet('CoreTests','PersistenceTests','ApiTests','DesktopTests','HealthApi','Desktop','All')][string]$Target = 'CoreTests',
   [string]$DelphiRoot = $env:DELPHI_ROOT,
   [string]$RhemaVclRoot = $env:RHEMA_VCL_ROOT,
   [switch]$Run
@@ -26,23 +26,35 @@ $apiProject = Join-Path $root 'src\api\Blueprint.Api.Server.dproj'
 $desktopProject = Join-Path $root 'src\desktop\Blueprint.Desktop.dproj'
 if ($Target -in @('CoreTests','All')) { BuildProject $testProject }
 if ($Target -in @('PersistenceTests','All')) { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Persistence.Tests.dproj') }
-if ($Target -in @('HealthApi','All')) {
+if ($Target -in @('ApiTests','HealthApi','All')) {
   if (-not (Test-Path (Join-Path $root 'build\deps\dext\Sources\Core\Dext.pas'))) {
     throw 'Pinned Dext sources unavailable. Run scripts/prepare-deps.ps1 first.'
   }
-  BuildProject $apiProject
 }
-if ($Target -in @('Desktop','All')) {
+if ($Target -in @('ApiTests','All')) { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Api.Tests.dproj') }
+if ($Target -in @('HealthApi','All')) { BuildProject $apiProject }
+if ($Target -in @('Desktop','DesktopTests','All')) {
   if (-not $RhemaVclRoot -or -not (Test-Path (Join-Path $RhemaVclRoot 'source\RhemaVCL.Controls.pas'))) { throw 'Rhema VCL source checkout missing. Set -RhemaVclRoot (v0.1.2).' }
   $env:RHEMA_VCL_ROOT = (Resolve-Path -LiteralPath $RhemaVclRoot).Path
-  BuildProject $desktopProject
 }
+if ($Target -in @('DesktopTests','All')) { BuildProject (Join-Path $root 'tests\delphi\Blueprint.Desktop.Tests.dproj') }
+if ($Target -in @('Desktop','All')) { BuildProject $desktopProject }
 if ($Run) {
-  if ($Target -notin @('CoreTests','PersistenceTests','All')) { throw '-Run supports CoreTests and PersistenceTests.' }
+  if ($Target -notin @('CoreTests','PersistenceTests','ApiTests','DesktopTests','All')) { throw '-Run supports CoreTests, PersistenceTests, ApiTests and DesktopTests.' }
   $test = Join-Path $root 'build\Win32\bin\Blueprint.Tests.exe'
   if ($Target -eq 'PersistenceTests') { $test = Join-Path $root 'build\Win32\bin\Blueprint.Persistence.Tests.exe' }
+  if ($Target -eq 'ApiTests') { $test = Join-Path $root 'build\Win32\bin\Blueprint.Api.Tests.exe' }
+  if ($Target -eq 'DesktopTests') { $test = Join-Path $root 'build\Win32\bin\Blueprint.Desktop.Tests.exe' }
   if (-not (Test-Path $test)) { throw "Expected tests executable missing: $test" }
-  & $test
-  if ($LASTEXITCODE -ne 0) { throw "DUnitX tests failed: $LASTEXITCODE" }
+  # The runners set ReportMemoryLeaksOnShutdown; a console process writes the
+  # report to stderr after ExitCode is fixed, so stderr is captured and checked.
+  $stderr = Join-Path ([IO.Path]::GetTempPath()) ("blueprint-tests-{0}.err" -f $PID)
+  & cmd.exe /d /c "`"$test`" 2>`"$stderr`""
+  $exit = $LASTEXITCODE
+  $errText = if (Test-Path $stderr) { Get-Content -Raw $stderr } else { '' }
+  Remove-Item -LiteralPath $stderr -ErrorAction SilentlyContinue
+  if ($errText) { Write-Host $errText }
+  if ($exit -ne 0) { throw "DUnitX tests failed: $exit" }
+  if ($errText -match 'Unexpected Memory Leak') { throw 'Memory leak reported at test-runner shutdown.' }
 }
 Write-Host "Completed requested build target: $Target. No GUI/IDE verification implied."

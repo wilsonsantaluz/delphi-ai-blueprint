@@ -16,9 +16,9 @@ type
     [HttpGet('/roles')]
     function List(AContext: IHttpContext): IResult;
     [HttpPost('/roles')]
-    function Create(AContext: IHttpContext): IResult;
+    function Post(AContext: IHttpContext): IResult;
     [HttpPut('/roles/{id}')]
-    function Update(AContext: IHttpContext): IResult;
+    function Put(AContext: IHttpContext): IResult;
     [HttpDelete('/roles/{id}')]
     function Delete(AContext: IHttpContext): IResult;
   end;
@@ -44,7 +44,7 @@ begin
     TValue.From<TRolePage>(RolePageOf(Outcome, Query)));
 end;
 
-function TRolesController.Create(AContext: IHttpContext): IResult;
+function TRolesController.Post(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TCreateRoleInput;
@@ -64,7 +64,7 @@ begin
     ETagOf(Outcome.Version), '/v1/roles/' + Outcome.Id);
 end;
 
-function TRolesController.Update(AContext: IHttpContext): IResult;
+function TRolesController.Put(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TUpdateRoleInput;

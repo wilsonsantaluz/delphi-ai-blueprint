@@ -54,6 +54,7 @@ type
     procedure ShowEditor(const AIsNew: Boolean);
     procedure Reload;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
   end;
@@ -65,10 +66,18 @@ implementation
 uses
   Blueprint.Desktop.Grid.Adapter;
 
+destructor TCustomersFrame.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TCustomersFrame.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TCustomersController.Create(AApi);
 
   ListGrid.SearchBox := SearchBox;

@@ -32,7 +32,8 @@ def static() -> None:
     for path in (ROOT / "src").rglob("*"):
         if path.name in {"RhemaVCL.Icons.res", "RhemaVCL.Palette.dcr"}:
             raise RuntimeError(f"Rhema assets must remain external: {path}")
-    cmd(sys.executable, str(SCRIPTS / "check_architecture.py"))
+    cmd(sys.executable, str(SCRIPTS / "test_check_architecture.py"))
+    cmd(sys.executable, str(SCRIPTS / "check_architecture.py"), "--quiet")
     cmd(sys.executable, str(SCRIPTS / "check_dfm.py"))
     cmd(sys.executable, str(SCRIPTS / "check_icons.py"))
     cmd(sys.executable, str(SCRIPTS / "new_module.py"), "--name", "StaticExample", "--route", "static-example", "--dry-run")

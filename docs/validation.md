@@ -1,11 +1,11 @@
 # Verification ledger
 
-**Current state:** the repository is mid-migration to Dext (ADR 000) and the
-per-screen/module architecture. The four projects (`Blueprint.Tests`,
-`Blueprint.Persistence.Tests`, `Blueprint.Api.Server`, `Blueprint.Desktop`)
-compile headlessly with Delphi 13, both DUnitX suites pass headlessly and the
-integration runner passes 51 live HTTP assertions against a disposable Firebird
-database (see *Runtime verification of the Dext migration tree* below). Visual
+**Current state:** the feature-first refactor (ADR-0005) is in progress. The six
+projects (`Blueprint.Tests`, `Blueprint.Persistence.Tests`, `Blueprint.Api.Tests`,
+`Blueprint.Desktop.Tests`, `Blueprint.Api.Server`, `Blueprint.Desktop`) compile
+headlessly with Delphi 13, the four DUnitX suites pass with per-test leak
+detection and the integration runner passes 51 live HTTP assertions against a
+disposable Firebird database (see the newest dated section below). Visual
 review and IDE/designer inspection remain open and are the owner's gate. No
 definitive release has been published.
 
@@ -16,6 +16,40 @@ definitive release has been published.
 | `python scripts/validate.py fast` | Namespace, architecture boundaries, DFM, icon names and generator dry run; no compiler. |
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
+
+## Refactor phase 0 — defects, leak detection, Dext lifecycle (2026-12-06)
+
+Host: Delphi 13 (dcc32 37.0), Win32 Release, Firebird 5.0.4 embedded, Rhema VCL
+v0.1.2 checkout at `C:\Work\rhema-vcl`. No GUI was launched; desktop screens
+were instantiated from their DFMs without being shown (hidden utility window as
+`Application.Handle`, no message loop, no input).
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` (after deleting `build\Win32\dcu`) | six projects compiled; zero warnings/hints in repository code; only the upstream Rhema `SelectColumn` hint (H2219). |
+| `msbuild Blueprint.groupproj /t:Build /p:Config=Release /p:Platform=Win32` (via `rsvars.bat`) | six projects compiled. Previously failed with MSB5016 (dots in target names), now fixed. |
+| `scripts/build.ps1 -Target CoreTests -Run` | **38 found, 38 passed, 0 leaked**; no shutdown leak report. |
+| `scripts/build.ps1 -Target PersistenceTests -Run` (fresh DB from `migrate-test-db.ps1 -Create`) | **6 found, 6 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target ApiTests -Run` (new) | **7 found, 7 passed, 0 leaked**: Dext scoped/transient/controller lifecycles measured. |
+| `scripts/build.ps1 -Target DesktopTests -RhemaVclRoot C:\Work\rhema-vcl -Run` (new) | **8 found, 8 passed, 0 leaked**. Mutation check: removing the `FreeAndNil(FController)` of the Customers frame made the run fail (1 leaked test and "Unexpected Memory Leak" at shutdown). |
+| `scripts/integration.ps1 -FirebirdRoot … -ApiExe …` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**; architecture fixtures 14/14; checker report `R1=3, R3=10, R5=56, R7=5, R10=4, R12=8`, 0 enforced violations. |
+
+Leak detection is now real: before this phase the DUnitX runners linked no leak
+monitor, so the historical "0 leaked" lines below did not measure anything.
+
+Defects fixed: O1, O2, O3, O5, O6, O7 (see
+[MEMORY-MANAGEMENT](architecture/MEMORY-MANAGEMENT.md#known-debt-audit-2026-12-13))
+and O8, found by the new desktop tests: four frame DFMs declared
+`ClientHeight`/`ClientWidth`/`TextHeight`, which `TFrame` does not publish, so
+the Dashboard, Customers, Users and Audit screens raised `EReadError` when
+opened. Also fixed: `migrate-test-db.ps1` resolved its default migrations path
+from `$PSScriptRoot` inside `param()`, which is empty on PowerShell 5.1.
+
+Upstream note (Rhema VCL v0.1.2, not patched here): `TRhemStatusIndicator`
+auto-sizes through its parent's canvas while the DFM streams, so a frame that
+contains one can only be created when `Application.Handle` (or a parent window)
+exists.
 
 ## Evidence — Dext migration tree
 

@@ -29,6 +29,7 @@ type
     FController: TDashboardController;
     procedure Reload;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
   end;
@@ -40,10 +41,18 @@ implementation
 uses
   Blueprint.Desktop.Grid.Adapter;
 
+destructor TDashboardView.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TDashboardView.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TDashboardController.Create(AApi);
 
   MetricCustomers.Visible := HasPermission('dashboard.read');

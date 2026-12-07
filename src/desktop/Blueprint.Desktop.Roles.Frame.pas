@@ -50,6 +50,7 @@ type
     procedure Reload;
     function SelectedPermissions: TArray<string>;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
   end;
@@ -61,10 +62,18 @@ implementation
 uses
   Blueprint.Desktop.Grid.Adapter;
 
+destructor TRolesFrame.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TRolesFrame.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TRolesController.Create(AApi);
 
   ListGrid.SearchBox := SearchBox;

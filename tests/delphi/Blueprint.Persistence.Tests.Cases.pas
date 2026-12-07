@@ -6,6 +6,11 @@ type
   [TestFixture]
   TPersistenceTests = class
   public
+    // Runs every statement once and one thread before the measured tests:
+    // FireDAC's driver manager and the RTL thread bookkeeping are process-wide,
+    // created on first use and freed at finalization (checked by the runner's
+    // ReportMemoryLeaksOnShutdown), so they must not count as per-test leaks.
+    [SetupFixture] procedure WarmUpProcessWideState;
     [Test] procedure CommitReadUpdateConflictDelete;
     [Test] procedure RollbackLeavesNoCustomer;
     [Test] procedure ScopeCleanupRollsBack;
@@ -16,6 +21,26 @@ type
 implementation
 function Scope: TRequestPersistence;
 begin Result := TRequestPersistence.Create('BlueprintTests', '123e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174001') end;
+procedure TPersistenceTests.WarmUpProcessWideState;
+var S: TRequestPersistence; Keep: IUnitOfWork; Worker: TThread; C, Loaded: TCustomer;
+begin
+  // Exercise every statement once (read, insert, audit, update, delete) and
+  // roll back: the measured tests then start with warm driver/metadata caches.
+  S := Scope; Keep := S;
+  C := TCustomer.Create(S.NewId, 'Warm-up', '');
+  try
+    S.BeginTransaction;
+    S.Add(C); S.Append('customers.created', C.Id);
+    Loaded := S.FindById(C.Id);
+    try S.UpdateIfVersion(Loaded, 1) finally Loaded.Free end;
+    S.DeleteIfVersion(C.Id, 2);
+    S.Rollback;
+  finally C.Free end;
+  Worker := TThread.CreateAnonymousThread(procedure begin end);
+  Worker.FreeOnTerminate := False;
+  try Worker.Start; Worker.WaitFor finally Worker.Free end;
+  Keep := nil;
+end;
 procedure TPersistenceTests.CommitReadUpdateConflictDelete;
 var S: TRequestPersistence; Keep: IUnitOfWork; C, Loaded: TCustomer; Id: string;
 begin

@@ -1,0 +1,5 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <DCCReference Include="src/domain/Core/Blueprint.Domain.Core.Thing.pas"/>
+  </ItemGroup>
+</Project>

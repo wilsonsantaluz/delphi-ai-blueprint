@@ -27,6 +27,7 @@ type
     FController: TAuditController;
     procedure Reload;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
   end;
@@ -38,10 +39,18 @@ implementation
 uses
   Blueprint.Desktop.Grid.Adapter;
 
+destructor TAuditList.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TAuditList.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TAuditController.Create(AApi);
 
   ListGrid.SearchBox := SearchBox;

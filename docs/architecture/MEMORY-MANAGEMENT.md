@@ -60,27 +60,50 @@ crosses threads (`TRequestPersistence.CheckThread` enforces it).
 Long-lived objects outlive their users. The desktop HTTP client must be freed
 **after** the main form and its frames, not before them.
 
-## Dext lifetimes (API only, verified in `Dext.DI.Interfaces.pas`)
+## Dext lifetimes (API only, measured)
 
-- Interface registrations are reference counted.
-- Class registrations: Singleton and Scoped instances are freed by the
-  container; **Transient class instances are not freed**. Never register a
-  class-typed service as Transient.
+Verified experimentally on Dext v1.0.1 by `tests/delphi/Blueprint.Api.Lifecycle.Tests.pas`
+(constructor/destructor counters, `build.ps1 -Target ApiTests -Run`):
+
+- Scoped class and scoped interface services are released when their scope is
+  released; one instance per scope.
+- **Transient class instances are never freed by the container**: whoever
+  resolves one owns it. Never register a class-typed service as Transient.
+- Attribute controllers (`AddControllers`) are created per request and freed
+  by Dext after the action; their scoped constructor dependencies die with the
+  request. Keep controllers plain `TObject` descendants and never re-register
+  them as Scoped/Singleton (the invoker would double free them).
+- **A missing constructor dependency is not reported**: the activator falls
+  back to the parameterless constructor and the field stays nil. Register use
+  cases and controllers through explicit factories, and keep a test that
+  resolves every registration.
+- Interface results hold hidden temporaries until the routine ends
+  (`Scope.ServiceProvider`): keep providers and scopes in explicit locals and
+  release them explicitly when lifetime matters.
 - A request's scope is released at the end of the request: never keep a scoped
-  service in a singleton.
-- Not yet verified: how controllers registered by `AddControllers` are
-  released. Verify with a leak report before relying on it.
+  service in a singleton, and never resolve a scoped service from the root
+  provider (it would live until shutdown).
+
+## Leak detection
+
+- Every DUnitX runner registers `Blueprint.Tests.LeakMonitor` (per-test byte
+  delta) and sets `ReportMemoryLeaksOnShutdown`; `build.ps1 -Run` fails on a
+  per-test leak or on the shutdown report on stderr.
+- Process-wide caches created on first use (RTL time zone, FireDAC driver
+  manager, Dext activator plans, Rhema theme resources) are warmed up in
+  `[SetupFixture]` so per-test deltas show only the test's own allocations.
+- The desktop and API executables set `ReportMemoryLeaksOnShutdown` in DEBUG
+  builds.
 
 ## Known debt (audit 2026-12, §1.3)
 
 | Id | Defect | Status |
 |---|---|---|
-| O1 | eight desktop screen controllers created in `Bind`/`Create` are never freed (leak on every navigation) | open |
-| O2 | `Blueprint.Desktop.dpr` frees the HTTP client before the main form and its frames | open |
-| O3 | no `ReportMemoryLeaksOnShutdown` in debug builds | open |
-| O4 | `TApiScope` mixes object and interface references and frees manually in order | open |
-| O5 | `ForceQueue` closure in `Main` captures the form | open |
-| O6 | API controller actions named `Create` hide the constructor | open |
-| O7 | lifetime of Dext-activated controllers not verified | open |
-
-Fix these before moving any file (refactoring phase 0).
+| O1 | eight desktop screen controllers created in `Bind`/`Create` are never freed (leak on every navigation) | **fixed** (phase 0): destructors free the controller, rebinding frees the previous one; `Blueprint.Desktop.Ownership.Tests` (a mutation removing one free fails the test) |
+| O2 | `Blueprint.Desktop.dpr` frees the HTTP client before the main form and its frames | **fixed** (phase 0): the main form is freed before the client |
+| O3 | no `ReportMemoryLeaksOnShutdown` in debug builds | **fixed** (phase 0): DEBUG in both executables, always in test runners, plus the per-test monitor |
+| O4 | `TApiScope` mixes object and interface references and frees manually in order | open (phase 4 removes `TApiScope`) |
+| O5 | `ForceQueue` closure in `Main` captures the form | **fixed** (phase 0): a posted window message replaces the closure |
+| O6 | API controller actions named `Create` hide the constructor | **fixed** (phase 0): actions are `List/Get/Post/Put/Delete` |
+| O7 | lifetime of Dext-activated controllers not verified | **fixed** (phase 0): measured, see *Dext lifetimes* |
+| O8 | four frame DFMs declared form-only properties (`ClientHeight`, `ClientWidth`, `TextHeight`): every one of those screens raised `EReadError` when opened | **fixed** (phase 0): found by the ownership tests; `check_dfm.py` now rejects them |

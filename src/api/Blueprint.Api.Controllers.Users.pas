@@ -16,9 +16,9 @@ type
     [HttpGet('/users')]
     function List(AContext: IHttpContext): IResult;
     [HttpPost('/users')]
-    function Create(AContext: IHttpContext): IResult;
+    function Post(AContext: IHttpContext): IResult;
     [HttpPut('/users/{id}')]
-    function Update(AContext: IHttpContext): IResult;
+    function Put(AContext: IHttpContext): IResult;
     [HttpDelete('/users/{id}')]
     function Delete(AContext: IHttpContext): IResult;
   end;
@@ -44,7 +44,7 @@ begin
     TValue.From<TAccountPage>(AccountPageOf(Outcome, Query)));
 end;
 
-function TUsersController.Create(AContext: IHttpContext): IResult;
+function TUsersController.Post(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TCreateUserInput;
@@ -66,7 +66,7 @@ begin
     ETagOf(Outcome.Version), '/v1/users/' + Outcome.Id);
 end;
 
-function TUsersController.Update(AContext: IHttpContext): IResult;
+function TUsersController.Put(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TUpdateUserInput;

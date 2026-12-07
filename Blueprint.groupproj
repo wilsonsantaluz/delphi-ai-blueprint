@@ -10,6 +10,12 @@
         <Projects Include="tests\delphi\Blueprint.Persistence.Tests.dproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="tests\delphi\Blueprint.Api.Tests.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="tests\delphi\Blueprint.Desktop.Tests.dproj">
+            <Dependencies/>
+        </Projects>
         <Projects Include="src\api\Blueprint.Api.Server.dproj">
             <Dependencies/>
         </Projects>
@@ -25,56 +31,76 @@
                 <Projects>
                     <Item>tests\delphi\Blueprint.Tests.dproj</Item>
                     <Item>tests\delphi\Blueprint.Persistence.Tests.dproj</Item>
+                    <Item>tests\delphi\Blueprint.Api.Tests.dproj</Item>
+                    <Item>tests\delphi\Blueprint.Desktop.Tests.dproj</Item>
                     <Item>src\api\Blueprint.Api.Server.dproj</Item>
                     <Item>src\desktop\Blueprint.Desktop.dproj</Item>
                 </Projects>
             </DefaultProjectGroup>
         </BorlandProject>
     </ProjectExtensions>
-    <Target Name="Blueprint.Tests">
+    <Target Name="Blueprint_Tests">
         <MSBuild Projects="tests\delphi\Blueprint.Tests.dproj"/>
     </Target>
-    <Target Name="Blueprint.Tests:Clean">
+    <Target Name="Blueprint_Tests:Clean">
         <MSBuild Projects="tests\delphi\Blueprint.Tests.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="Blueprint.Tests:Make">
+    <Target Name="Blueprint_Tests:Make">
         <MSBuild Projects="tests\delphi\Blueprint.Tests.dproj" Targets="Make"/>
     </Target>
-    <Target Name="Blueprint.Persistence.Tests">
+    <Target Name="Blueprint_Persistence_Tests">
         <MSBuild Projects="tests\delphi\Blueprint.Persistence.Tests.dproj"/>
     </Target>
-    <Target Name="Blueprint.Persistence.Tests:Clean">
+    <Target Name="Blueprint_Persistence_Tests:Clean">
         <MSBuild Projects="tests\delphi\Blueprint.Persistence.Tests.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="Blueprint.Persistence.Tests:Make">
+    <Target Name="Blueprint_Persistence_Tests:Make">
         <MSBuild Projects="tests\delphi\Blueprint.Persistence.Tests.dproj" Targets="Make"/>
     </Target>
-    <Target Name="Blueprint.Api.Server">
+    <Target Name="Blueprint_Api_Tests">
+        <MSBuild Projects="tests\delphi\Blueprint.Api.Tests.dproj"/>
+    </Target>
+    <Target Name="Blueprint_Api_Tests:Clean">
+        <MSBuild Projects="tests\delphi\Blueprint.Api.Tests.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Blueprint_Api_Tests:Make">
+        <MSBuild Projects="tests\delphi\Blueprint.Api.Tests.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Blueprint_Desktop_Tests">
+        <MSBuild Projects="tests\delphi\Blueprint.Desktop.Tests.dproj"/>
+    </Target>
+    <Target Name="Blueprint_Desktop_Tests:Clean">
+        <MSBuild Projects="tests\delphi\Blueprint.Desktop.Tests.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Blueprint_Desktop_Tests:Make">
+        <MSBuild Projects="tests\delphi\Blueprint.Desktop.Tests.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Blueprint_Api_Server">
         <MSBuild Projects="src\api\Blueprint.Api.Server.dproj"/>
     </Target>
-    <Target Name="Blueprint.Api.Server:Clean">
+    <Target Name="Blueprint_Api_Server:Clean">
         <MSBuild Projects="src\api\Blueprint.Api.Server.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="Blueprint.Api.Server:Make">
+    <Target Name="Blueprint_Api_Server:Make">
         <MSBuild Projects="src\api\Blueprint.Api.Server.dproj" Targets="Make"/>
     </Target>
-    <Target Name="Blueprint.Desktop">
+    <Target Name="Blueprint_Desktop">
         <MSBuild Projects="src\desktop\Blueprint.Desktop.dproj"/>
     </Target>
-    <Target Name="Blueprint.Desktop:Clean">
+    <Target Name="Blueprint_Desktop:Clean">
         <MSBuild Projects="src\desktop\Blueprint.Desktop.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="Blueprint.Desktop:Make">
+    <Target Name="Blueprint_Desktop:Make">
         <MSBuild Projects="src\desktop\Blueprint.Desktop.dproj" Targets="Make"/>
     </Target>
     <Target Name="Build">
-        <CallTarget Targets="Blueprint.Tests;Blueprint.Persistence.Tests;Blueprint.Api.Server;Blueprint.Desktop"/>
+        <CallTarget Targets="Blueprint_Tests;Blueprint_Persistence_Tests;Blueprint_Api_Tests;Blueprint_Desktop_Tests;Blueprint_Api_Server;Blueprint_Desktop"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="Blueprint.Tests:Clean;Blueprint.Persistence.Tests:Clean;Blueprint.Api.Server:Clean;Blueprint.Desktop:Clean"/>
+        <CallTarget Targets="Blueprint_Tests:Clean;Blueprint_Persistence_Tests:Clean;Blueprint_Api_Tests:Clean;Blueprint_Desktop_Tests:Clean;Blueprint_Api_Server:Clean;Blueprint_Desktop:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="Blueprint.Tests:Make;Blueprint.Persistence.Tests:Make;Blueprint.Api.Server:Make;Blueprint.Desktop:Make"/>
+        <CallTarget Targets="Blueprint_Tests:Make;Blueprint_Persistence_Tests:Make;Blueprint_Api_Tests:Make;Blueprint_Desktop_Tests:Make;Blueprint_Api_Server:Make;Blueprint_Desktop:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>

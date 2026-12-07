@@ -35,6 +35,10 @@ begin
   RegisterClasses([TRhemCard, TRhemButton, TRhemStatusIndicator,
     TRhemSearchBox, TRhemPagination, TRhemFormField, TRhemDataGrid]);
 
+  {$IFDEF DEBUG}
+  // Development builds report leaked objects when the process exits.
+  ReportMemoryLeaksOnShutdown := True;
+  {$ENDIF}
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
   Application.Title := 'Delphi AI Blueprint';
@@ -46,6 +50,10 @@ begin
     BlueprintMainForm.Configure(Api, Session);
     Application.Run;
   finally
+    // The API client is owned here and borrowed by the main form, its frames
+    // and controllers. Free the borrowers first: Application would otherwise
+    // destroy the form during unit finalization, after the client is gone.
+    FreeAndNil(BlueprintMainForm);
     Api.Free;
   end;
 end.

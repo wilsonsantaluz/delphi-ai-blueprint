@@ -16,11 +16,11 @@ type
     [HttpGet('/customers')]
     function List(AContext: IHttpContext): IResult;
     [HttpPost('/customers')]
-    function Create(AContext: IHttpContext): IResult;
+    function Post(AContext: IHttpContext): IResult;
     [HttpGet('/customers/{id}')]
     function Get(AContext: IHttpContext): IResult;
     [HttpPut('/customers/{id}')]
-    function Update(AContext: IHttpContext): IResult;
+    function Put(AContext: IHttpContext): IResult;
     [HttpDelete('/customers/{id}')]
     function Delete(AContext: IHttpContext): IResult;
   end;
@@ -46,7 +46,7 @@ begin
     TValue.From<TCustomerPage>(CustomerPageOf(Outcome, Query)));
 end;
 
-function TCustomersController.Create(AContext: IHttpContext): IResult;
+function TCustomersController.Post(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TCreateCustomerInput;
@@ -75,7 +75,7 @@ begin
     ETagOf(Outcome.Version));
 end;
 
-function TCustomersController.Update(AContext: IHttpContext): IResult;
+function TCustomersController.Put(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TUpdateCustomerInput;

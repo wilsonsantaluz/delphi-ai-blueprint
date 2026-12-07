@@ -9,6 +9,7 @@ BANNED = re.compile(r"(?im)^\s*(?:object|inherited)\s+\w+\s*:\s*(?:TStringGrid|T
 ROOT_OBJECT = re.compile(r"(?m)^(?:object|inherited)\s+(\w+)\s*:\s*(\w+)")
 NESTED_OBJECT = re.compile(r"(?m)^\s*(?:object|inherited)\s+\w+\s*:")
 ROOT_TAB_ORDER = re.compile(r"(?im)^\s*TabOrder\s*=")
+FORM_ONLY = re.compile(r"(?im)^\s*(ClientHeight|ClientWidth|TextHeight|OldCreateOrder|PixelsPerInch)\s*=")
 REQUIRED = {
     "PageBody": "TRhemCard",
     "ListGrid": "TRhemDataGrid",
@@ -41,6 +42,17 @@ def check() -> list[str]:
                 errors.append(
                     f"{path.relative_to(ROOT)}: root {root.group(2)} must not declare TabOrder"
                 )
+            # TFrame does not publish the form-only sizing properties: a frame
+            # DFM that declares them raises EReadError when the screen opens.
+            pas = path.with_suffix(".pas")
+            if pas.exists() and re.search(
+                    rf"(?i)\b{root.group(2)}\s*=\s*class\s*\(\s*T\w*Frame\s*\)",
+                    pas.read_text(encoding="utf-8-sig")):
+                bad = FORM_ONLY.findall(block)
+                if bad:
+                    errors.append(
+                        f"{path.relative_to(ROOT)}: frame {root.group(2)} declares form-only "
+                        f"properties {', '.join(sorted(set(bad)))}; use Width/Height")
         # Only claim mandatory CRUD structure for DFM explicitly designated as CRUD.
         if not path.name.endswith(".Frame.dfm"):
             continue

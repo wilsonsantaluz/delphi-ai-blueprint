@@ -56,6 +56,7 @@ type
     procedure Reload;
     function SelectedRoleIds: TArray<string>;
   public
+    destructor Destroy; override;
     procedure Bind(const AApi: TBlueprintApiClient;
       const ASession: TSessionInfo); override;
   end;
@@ -77,10 +78,18 @@ begin
   Result := False;
 end;
 
+destructor TUsersFrame.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TUsersFrame.Bind(const AApi: TBlueprintApiClient;
   const ASession: TSessionInfo);
 begin
   FSession := ASession;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TUsersController.Create(AApi);
 
   ListGrid.SearchBox := SearchBox;

@@ -23,6 +23,8 @@ type
       const ASession: TSessionInfo); virtual; abstract;
   end;
 
+  TBlueprintFrameClass = class of TBlueprintFrame;
+
 implementation
 
 function TBlueprintFrame.HasPermission(const ACode: string): Boolean;

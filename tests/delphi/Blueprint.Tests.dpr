@@ -44,19 +44,22 @@ uses
   Blueprint.Application.Logs.ListSystemLogs in '..\..\src\application\Blueprint.Application.Logs.ListSystemLogs.pas',
   Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas',
   Blueprint.Application.Tests in 'Blueprint.Application.Tests.pas',
-  Blueprint.Management.Tests in 'Blueprint.Management.Tests.pas';
+  Blueprint.Management.Tests in 'Blueprint.Management.Tests.pas',
+  Blueprint.Tests.LeakMonitor in 'Blueprint.Tests.LeakMonitor.pas';
 
 var
   Runner: ITestRunner;
   Results: IRunResults;
 begin
+  ReportMemoryLeaksOnShutdown := True; // console: report goes to stderr
+  UseAllocationLeakMonitor;
   try
     TDUnitX.CheckCommandLine;
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Results := Runner.Execute;
-    if not Results.AllPassed then
+    if (not Results.AllPassed) or (Results.MemoryLeakCount > 0) then
       ExitCode := 1;
   except
     on E: Exception do

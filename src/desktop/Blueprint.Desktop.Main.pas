@@ -8,11 +8,17 @@ unit Blueprint.Desktop.Main;
 interface
 
 uses
-  System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
+  Winapi.Messages, System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
 
   Blueprint.Desktop.Api, Blueprint.Desktop.Frame.Base,
   Blueprint.Desktop.Navigation, Blueprint.Desktop.Settings.Controller,
   RhemaVCL.Controls, RhemaVCL.Theme, RhemaVCL.Dialog;
+
+const
+  // Posted to the shell window instead of queuing a closure that captures
+  // Self: a message to a destroyed window is discarded by Windows, whereas a
+  // queued closure would run against a freed form.
+  WM_APPLY_PREFERENCES = WM_APP + 1;
 
 type
   TBlueprintMainForm = class(TForm)
@@ -52,6 +58,7 @@ type
     procedure ApplyTheme(const AThemeMode, APalette: string);
     procedure ApplyPersistedPreferences;
     procedure PreferencesSaved(Sender: TObject);
+    procedure WMApplyPreferences(var AMessage: TMessage); message WM_APPLY_PREFERENCES;
     procedure OpenPage(const ATag: Integer);
     procedure SignOut;
   public
@@ -67,7 +74,7 @@ implementation
 {$R *.dfm}
 
 uses
-  System.SysUtils, Blueprint.Desktop.Login,
+  Winapi.Windows, System.SysUtils, Blueprint.Desktop.Login,
   Blueprint.Desktop.Customers.Frame, Blueprint.Desktop.Users.Frame,
   Blueprint.Desktop.Roles.Frame, Blueprint.Desktop.Audit.List,
   Blueprint.Desktop.Logs.List, Blueprint.Desktop.Dashboard.View,
@@ -124,9 +131,10 @@ end;
 
 procedure TBlueprintMainForm.FormDestroy(Sender: TObject);
 begin
-  FFrame.Free;
-  FSettings.Free;
-  FController.Free;
+  // Frame first: its controller may still reference objects below.
+  FreeAndNil(FFrame);
+  FreeAndNil(FSettings);
+  FreeAndNil(FController);
 end;
 
 function TBlueprintMainForm.HasPermission(const ACode: string): Boolean;
@@ -218,10 +226,13 @@ procedure TBlueprintMainForm.PreferencesSaved(Sender: TObject);
 begin
   // The settings view raised this from inside its own click handler; rebuild
   // the themed controls on the next message-loop turn.
-  TThread.ForceQueue(nil, procedure
-    begin
-      ApplyPersistedPreferences;
-    end);
+  if HandleAllocated then
+    PostMessage(Handle, WM_APPLY_PREFERENCES, 0, 0);
+end;
+
+procedure TBlueprintMainForm.WMApplyPreferences(var AMessage: TMessage);
+begin
+  ApplyPersistedPreferences;
 end;
 
 procedure TBlueprintMainForm.OpenPage(const ATag: Integer);

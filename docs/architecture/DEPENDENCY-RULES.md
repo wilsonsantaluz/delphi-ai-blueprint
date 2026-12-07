@@ -51,12 +51,14 @@ generic type, and the feature supplies the specialization.
 ## 4. Allowed cross-feature dependencies
 
 Every entry needs a reason. Additions are reviewed. The list lives in
-`scripts/architecture_rules.py` once the checker is implemented.
+`scripts/architecture_rules.py` (`ALLOWED_CROSS_FEATURE`).
 
 | From | To | Reason |
 |---|---|---|
 | `*.Users` | `*.Roles` (domain port only) | validate the role ids assigned to an account |
 | any feature | `*.Identity` | authorization identity and permission codes |
+| `*.Identity` | `*.Users` | login verifies the credentials of a user account |
+| `*.Bootstrap` | `*.Users`, `*.Roles` | the first administrator is a user with the admin role |
 | `*.Dashboard` | its own count port | never the repositories of other features |
 
 ## 5. Interface versus implementation `uses`
@@ -69,22 +71,27 @@ Every entry needs a reason. Additions are reviewed. The list lives in
 
 ## Enforcement
 
-`scripts/check_architecture.py` (run by `python scripts/validate.py fast`).
+`scripts/check_architecture.py` builds the unit graph from the `uses` clauses
+(comments and string literals stripped, `{$...}` kept) and is run by
+`python scripts/validate.py fast`. Rule modes and every exception live in
+`scripts/architecture_rules.py`; `--strict` enforces every rule. Fixtures in
+`tests/architecture/fixtures` prove each rule fires and that comments/strings
+never do (`scripts/test_check_architecture.py`).
 
-| Rule | Check | Status |
+| Rule | Check | Mode |
 |---|---|---|
-| R1 | ring direction (§1) on interface and implementation `uses` | planned |
-| R2 | Core references no feature (§2) | planned |
-| R3 | single-feature rule outside registration points (§2) | planned |
-| R4 | cross-feature only through §4 | planned |
-| R5 | folder ⇔ namespace | planned |
-| R6 | forbidden libraries per ring (§3) | **active** for domain, application, api, desktop; infrastructure planned |
-| R7 | every unit on disk is a `DCCReference` of its project | planned (guideline in AGENTS.md) |
-| R8 | every frame has a DFM and a controller in the same feature | partially active (`check_dfm.py`) |
-| R9 | an object created into a field without `Free`/`FreeAndNil`/Owner | planned (warning) |
-| R10 | unit > 400 lines or class > 15 public methods | planned (warning) |
-| — | historical aggregate unit names | **active** |
+| R1 | ring direction (§1) on interface and implementation `uses` | report → enforce in phase 6 |
+| R2 | Core references no feature and declares no entity-named type (§2) | report → enforce |
+| R3 | single-feature rule outside registration points, by `uses` **and** declared entity types (§2) | report → enforce |
+| R4 | cross-feature only through §4 | report → enforce |
+| R5 | folder ⇔ namespace | report → enforce |
+| R6 | forbidden libraries per ring (§3), all five rings | **enforce** |
+| R7 | every unit on disk is a `DCCReference` of a project | report → enforce |
+| R8 | every concrete frame has a DFM and a controller in its feature | report → enforce |
+| R9 | object created into a field and never freed (no owner, no interface pin) | report (heuristic) |
+| R10 | unit > 400 lines or class > 15 public methods | report (warning only, never the sole criterion) |
+| R11 | unit dependency cycles | report → enforce |
+| R12 | desktop controllers using transport, API controllers using infrastructure | report → enforce |
+| AGG | historical aggregate unit names | **enforce** |
 
-The checker must strip `//`, `{ }`, `(* *)` comments and string literals while
-keeping `{$...}` directives, and it must ship with failing fixtures that prove
-each rule fires. Design: audit §8.
+`scripts/check_dfm.py` additionally rejects form-only properties in frame DFMs.

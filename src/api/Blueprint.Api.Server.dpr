@@ -64,6 +64,10 @@ begin
 end;
 
 begin
+  {$IFDEF DEBUG}
+  // Development builds report leaked objects on stderr when the server exits.
+  ReportMemoryLeaksOnShutdown := True;
+  {$ENDIF}
   Port := 8080;
   if (ParamCount > 0) and not SameText(ParamStr(1), '--bootstrap') then
     if not TryStrToInt(ParamStr(1), Port) or (Port < 1) or (Port > 65535) then

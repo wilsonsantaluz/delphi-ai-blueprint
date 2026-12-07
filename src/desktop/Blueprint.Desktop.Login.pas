@@ -29,6 +29,7 @@ type
     procedure SignIn;
     procedure ShowError(const AMessage: string);
   public
+    destructor Destroy; override;
     procedure Configure(const AApi: TBlueprintApiClient);
     property Session: TSessionInfo read FSession;
   end;
@@ -58,9 +59,17 @@ begin
   end;
 end;
 
+destructor TLoginForm.Destroy;
+begin
+  // The screen owns its controller (MEMORY-MANAGEMENT rule 1).
+  FreeAndNil(FController);
+  inherited;
+end;
+
 procedure TLoginForm.Configure(const AApi: TBlueprintApiClient);
 begin
   FApi := AApi;
+  FreeAndNil(FController); // re-binding must not orphan the previous one
   FController := TLoginController.Create(AApi);
   ServerLabel.Caption := 'API: ' + AApi.BaseUrl;
 end;
