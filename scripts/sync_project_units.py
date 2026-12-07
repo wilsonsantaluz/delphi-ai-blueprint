@@ -28,7 +28,20 @@ PROJECTS: dict[str, list[str]] = {
     'tests/delphi/Blueprint.Persistence.Tests': ['src/domain', 'src/infrastructure'],
     'tests/delphi/Blueprint.Api.Tests': ['src/domain', 'src/application', 'src/infrastructure', 'src/api'],
     'src/api/Blueprint.Api.Server': ['src/domain', 'src/application', 'src/infrastructure', 'src/api'],
+    'src/desktop/Blueprint.Desktop': ['src/desktop'],
+    'tests/delphi/Blueprint.Desktop.Tests': ['src/desktop'],
 }
+
+DFM_ROOT_RE = re.compile(r'^\s*(?:object|inherited)\s+(\w+)\s*:', re.M)
+
+
+def form_name(unit: Path) -> str | None:
+    """Root component name of the unit's DFM, or None without a DFM."""
+    dfm = unit.with_suffix('.dfm')
+    if not dfm.exists():
+        return None
+    match = DFM_ROOT_RE.search(dfm.read_text(encoding='utf-8-sig', errors='replace'))
+    return match.group(1) if match else None
 
 USES_RE = re.compile(r'(?is)(\buses\b)(.*?)(;)')
 REF_RE = re.compile(
@@ -82,7 +95,13 @@ def sync_dpr(dpr: Path, roots: list[Path]) -> tuple[str, list[str]]:
     managed = []
     for unit in units:
         # Reuse an entry (keeping its {Form} comment) only while its path is current.
-        managed.append(existing.get(unit.resolve(), f"{unit.stem} in '{win_rel(unit, base)}'"))
+        entry = existing.get(unit.resolve())
+        if entry is None:
+            entry = f"{unit.stem} in '{win_rel(unit, base)}'"
+            form = form_name(unit)
+            if form:
+                entry += ' {' + form + '}'
+        managed.append(entry)
     if insert_at is None:
         insert_at = sum(1 for e in kept if ' in ' not in e)
     final = kept[:insert_at] + managed + kept[insert_at:]
@@ -104,8 +123,21 @@ def sync_dproj(dproj: Path, paths: list[str]) -> str:
     indent = refs[0].group('indent')
     base = dproj.parent
     existing = {resolve(base, m.group('path')): m.group(0) for m in refs}
-    block = ''.join(existing.get(resolve(base, p), f'{indent}<DCCReference Include="{p}"/>\n')
-                    for p in paths)
+
+    def reference(path: str) -> str:
+        unit = resolve(base, path)
+        form = form_name(unit)
+        old = existing.get(unit)
+        if old is not None and (form is None or '<Form>' in old):
+            return old
+        if form is None:
+            return f'{indent}<DCCReference Include="{path}"/>\n'
+        return (f'{indent}<DCCReference Include="{path}">\n'
+                f'{indent}    <Form>{form}</Form>\n'
+                f'{indent}    <FormType>dfm</FormType>\n'
+                f'{indent}</DCCReference>\n')
+
+    block = ''.join(reference(p) for p in paths)
     first = refs[0].start()
     stripped = REF_RE.sub('', text)
     # Position of the first reference in the stripped text is unchanged.

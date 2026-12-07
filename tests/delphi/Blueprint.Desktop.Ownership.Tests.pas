@@ -12,7 +12,7 @@ unit Blueprint.Desktop.Ownership.Tests;
 // controls measure text during loading). The runner gives Application a
 // hidden utility window, as a GUI process has; nothing is ever shown.
 //
-// The API client points at a closed loopback port, so Bind's first request
+// The API connection points at a closed loopback port, so Bind's first request
 // fails fast and the screen shows its error state; no server is needed.
 
 interface
@@ -41,11 +41,12 @@ implementation
 
 uses
   System.SysUtils,
-  Blueprint.Desktop.Api, Blueprint.Desktop.Frame.Base,
+  Blueprint.Desktop.Core.Http, Blueprint.Desktop.Core.Session,
+  Blueprint.Desktop.Core.Screens,
   Blueprint.Desktop.Customers.Frame, Blueprint.Desktop.Users.Frame,
   Blueprint.Desktop.Roles.Frame, Blueprint.Desktop.Audit.List,
   Blueprint.Desktop.Logs.List, Blueprint.Desktop.Dashboard.View,
-  Blueprint.Desktop.Settings.View, Blueprint.Desktop.Login;
+  Blueprint.Desktop.Settings.View, Blueprint.Desktop.Shell.Login;
 
 const
   // Port 9 (discard) is not served on the test host: connections are refused.
@@ -63,41 +64,45 @@ end;
 
 procedure BindTwiceAndFree(const AFrameClass: TBlueprintFrameClass);
 var
-  Api: TBlueprintApiClient;
+  Connection: TApiConnection;
+  Context: TScreenContext;
   Frame: TBlueprintFrame;
 begin
-  Api := TBlueprintApiClient.Create(ClosedApi);
+  Connection := TApiConnection.Create(ClosedApi);
   try
+    Context.Connection := Connection;
+    Context.Session := AdminSession;
+    Context.OnThemeChanged := nil;
     Frame := AFrameClass.Create(nil);
     try
       // Failures from the unreachable API are expected; ownership is what
       // is under test. Binding twice must not orphan the first controller.
-      try Frame.Bind(Api, AdminSession) except on Exception do ; end;
-      try Frame.Bind(Api, AdminSession) except on Exception do ; end;
+      try Frame.Bind(Context) except on Exception do ; end;
+      try Frame.Bind(Context) except on Exception do ; end;
     finally
       Frame.Free;
     end;
   finally
-    Api.Free;
+    Connection.Free;
   end;
 end;
 
 procedure ConfigureTwiceAndFreeLogin;
 var
-  Api: TBlueprintApiClient;
+  Connection: TApiConnection;
   Form: TLoginForm;
 begin
-  Api := TBlueprintApiClient.Create(ClosedApi);
+  Connection := TApiConnection.Create(ClosedApi);
   try
     Form := TLoginForm.Create(nil);
     try
-      Form.Configure(Api);
-      Form.Configure(Api);
+      Form.Configure(Connection);
+      Form.Configure(Connection);
     finally
       Form.Free;
     end;
   finally
-    Api.Free;
+    Connection.Free;
   end;
 end;
 

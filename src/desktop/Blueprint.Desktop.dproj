@@ -95,54 +95,68 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <DCCReference Include="Blueprint.Desktop.Api.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Navigation.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Frame.Base.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Grid.Adapter.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Settings.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Customers.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Customers.Frame.pas">
-            <Form>CustomersFrame</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Users.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Users.Frame.pas">
-            <Form>UsersFrame</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Roles.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Roles.Frame.pas">
-            <Form>RolesFrame</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Audit.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Audit.List.pas">
+        <DCCReference Include="Audit\Blueprint.Desktop.Audit.Controller.pas"/>
+        <DCCReference Include="Audit\Blueprint.Desktop.Audit.Gateway.pas"/>
+        <DCCReference Include="Audit\Blueprint.Desktop.Audit.List.pas">
             <Form>AuditList</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Logs.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Logs.List.pas">
-            <Form>LogsList</Form>
+        <DCCReference Include="Blueprint.Desktop.Modules.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Errors.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Grid.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Http.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Modules.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.NavButton.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Paging.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Records.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Screens.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.Session.pas"/>
+        <DCCReference Include="Customers\Blueprint.Desktop.Customers.Controller.pas"/>
+        <DCCReference Include="Customers\Blueprint.Desktop.Customers.Frame.pas">
+            <Form>CustomersFrame</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Dashboard.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Dashboard.View.pas">
+        <DCCReference Include="Customers\Blueprint.Desktop.Customers.Gateway.pas"/>
+        <DCCReference Include="Dashboard\Blueprint.Desktop.Dashboard.Controller.pas"/>
+        <DCCReference Include="Dashboard\Blueprint.Desktop.Dashboard.Gateway.pas"/>
+        <DCCReference Include="Dashboard\Blueprint.Desktop.Dashboard.View.pas">
             <Form>DashboardView</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Settings.View.pas">
+        <DCCReference Include="Logs\Blueprint.Desktop.Logs.Controller.pas"/>
+        <DCCReference Include="Logs\Blueprint.Desktop.Logs.Gateway.pas"/>
+        <DCCReference Include="Logs\Blueprint.Desktop.Logs.List.pas">
+            <Form>LogsList</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="Roles\Blueprint.Desktop.Roles.Controller.pas"/>
+        <DCCReference Include="Roles\Blueprint.Desktop.Roles.Frame.pas">
+            <Form>RolesFrame</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="Roles\Blueprint.Desktop.Roles.Gateway.pas"/>
+        <DCCReference Include="Settings\Blueprint.Desktop.Settings.Controller.pas"/>
+        <DCCReference Include="Settings\Blueprint.Desktop.Settings.Gateway.pas"/>
+        <DCCReference Include="Settings\Blueprint.Desktop.Settings.View.pas">
             <Form>SettingsView</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Login.Controller.pas"/>
-        <DCCReference Include="Blueprint.Desktop.Login.pas">
+        <DCCReference Include="Shell\Blueprint.Desktop.Shell.Login.Controller.pas"/>
+        <DCCReference Include="Shell\Blueprint.Desktop.Shell.Login.pas">
             <Form>LoginForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="Blueprint.Desktop.Main.pas">
+        <DCCReference Include="Shell\Blueprint.Desktop.Shell.Main.pas">
             <Form>BlueprintMainForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="Shell\Blueprint.Desktop.Shell.Session.pas"/>
+        <DCCReference Include="Users\Blueprint.Desktop.Users.Controller.pas"/>
+        <DCCReference Include="Users\Blueprint.Desktop.Users.Frame.pas">
+            <Form>UsersFrame</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="Users\Blueprint.Desktop.Users.Gateway.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

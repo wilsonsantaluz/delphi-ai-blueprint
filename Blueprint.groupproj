@@ -22,6 +22,12 @@
         <Projects Include="src\desktop\Blueprint.Desktop.dproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="packages\BlueprintDesktopR.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="packages\BlueprintDesktopD.dproj">
+            <Dependencies>packages\BlueprintDesktopR.dproj</Dependencies>
+        </Projects>
     </ItemGroup>
     <ProjectExtensions>
         <Borland.Personality>Default.Personality.12</Borland.Personality>
@@ -93,14 +99,32 @@
     <Target Name="Blueprint_Desktop:Make">
         <MSBuild Projects="src\desktop\Blueprint.Desktop.dproj" Targets="Make"/>
     </Target>
+    <Target Name="BlueprintDesktopR">
+        <MSBuild Projects="packages\BlueprintDesktopR.dproj"/>
+    </Target>
+    <Target Name="BlueprintDesktopR:Clean">
+        <MSBuild Projects="packages\BlueprintDesktopR.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="BlueprintDesktopR:Make">
+        <MSBuild Projects="packages\BlueprintDesktopR.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="BlueprintDesktopD">
+        <MSBuild Projects="packages\BlueprintDesktopD.dproj"/>
+    </Target>
+    <Target Name="BlueprintDesktopD:Clean">
+        <MSBuild Projects="packages\BlueprintDesktopD.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="BlueprintDesktopD:Make">
+        <MSBuild Projects="packages\BlueprintDesktopD.dproj" Targets="Make"/>
+    </Target>
     <Target Name="Build">
-        <CallTarget Targets="Blueprint_Tests;Blueprint_Persistence_Tests;Blueprint_Api_Tests;Blueprint_Desktop_Tests;Blueprint_Api_Server;Blueprint_Desktop"/>
+        <CallTarget Targets="Blueprint_Tests;Blueprint_Persistence_Tests;Blueprint_Api_Tests;Blueprint_Desktop_Tests;Blueprint_Api_Server;Blueprint_Desktop;BlueprintDesktopR;BlueprintDesktopD"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="Blueprint_Tests:Clean;Blueprint_Persistence_Tests:Clean;Blueprint_Api_Tests:Clean;Blueprint_Desktop_Tests:Clean;Blueprint_Api_Server:Clean;Blueprint_Desktop:Clean"/>
+        <CallTarget Targets="Blueprint_Tests:Clean;Blueprint_Persistence_Tests:Clean;Blueprint_Api_Tests:Clean;Blueprint_Desktop_Tests:Clean;Blueprint_Api_Server:Clean;Blueprint_Desktop:Clean;BlueprintDesktopR:Clean;BlueprintDesktopD:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="Blueprint_Tests:Make;Blueprint_Persistence_Tests:Make;Blueprint_Api_Tests:Make;Blueprint_Desktop_Tests:Make;Blueprint_Api_Server:Make;Blueprint_Desktop:Make"/>
+        <CallTarget Targets="Blueprint_Tests:Make;Blueprint_Persistence_Tests:Make;Blueprint_Api_Tests:Make;Blueprint_Desktop_Tests:Make;Blueprint_Api_Server:Make;Blueprint_Desktop:Make;BlueprintDesktopR:Make;BlueprintDesktopD:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>

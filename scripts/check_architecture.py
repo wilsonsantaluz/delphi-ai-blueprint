@@ -200,7 +200,9 @@ def rule_r1_r6(units: dict[str, Unit], rel) -> list[Finding]:
 def rule_r2(units, rel) -> list[Finding]:
     out = []
     for u in units.values():
-        if not is_core(u.name):
+        # A registration point (e.g. Blueprint.Desktop.Modules) names every
+        # feature by design; it is not Core even though its segment is shared.
+        if not is_core(u.name) or is_registration_point(u):
             continue
         for dep in u.uses:
             if feature_of(dep):
@@ -283,7 +285,9 @@ def rule_r8(units, rel) -> list[Finding]:
         if is_registration_point(u) or u.lname.endswith(".main"):
             continue
         feature = feature_of(u.name)
-        has_controller = any(
+        # Either the screen's own controller (Shell.Login -> Shell.Login.Controller)
+        # or a controller of the same feature.
+        has_controller = u.lname + ".controller" in names or any(
             n.endswith(".controller") and feature and feature_of(n) == feature
             for n in names)
         if not has_controller:

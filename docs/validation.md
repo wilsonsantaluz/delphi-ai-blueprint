@@ -17,6 +17,50 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 2 — feature-first desktop (2026-12-07)
+
+The desktop moved to `src/desktop/<Core|Shell|Feature>/`.
+The aggregators `Desktop.Api` (every HTTP call), `Desktop.Grid.Adapter` (every
+grid's columns and rows), `Desktop.Navigation` and the `case Tag of` tables in
+`Main` were deleted.
+
+- **Core** is generic. It contains:
+  - `Http`: transport only, with no resource paths.
+  - `Errors`, `Records`: RTTI record↔JSON mapping.
+  - `Grid`: the generic `TGridBinder`.
+  - `Paging`, `Session`.
+  - `Screens`: `TBlueprintFrame` with a class-level `Descriptor`.
+  - `Modules`: `TModuleRegistry`, which rejects empty or duplicate routes.
+  - `NavButton`.
+- **Each feature** owns:
+  - its gateway, with its paths and payload records;
+  - its controller, which takes the gateway interface by constructor;
+  - its frame, which overrides `Start`/`Descriptor`. Its grid columns are now serialized in the DFM.
+- **Navigation:**
+  - Menu buttons are `TBlueprintNavButton` (a `TRhemButton` subclass) with a published `Route`. `Tag` and `HelpKeyword` are not used.
+  - `Blueprint.Desktop.Modules` is the only registration point. The shell names no feature; the theme store is injected through a factory.
+- **Design-time packages:**
+  - `packages/BlueprintDesktopR` and `BlueprintDesktopD` register the button in the IDE palette.
+  - The headless build sends their output to `build\Win32\{bpl,dcp}`.
+  - IDE installation is a manual step: [guides/desktop-components.md](guides/desktop-components.md).
+
+Defects found and fixed while porting:
+- The Users screen requested `page_size=200` for the role checklist. The API caps the page size at 100, so the checklist never loaded. The gateway now pages through the roles.
+- The old `PageQuery` joined query parameters with `,` instead of `&`.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | six projects + two packages compiled; zero warnings/hints in repository code; only the upstream Rhema `SelectColumn` hint (H2219). |
+| `scripts/build.ps1 -Target Packages` | `BlueprintDesktopR370.bpl`, `BlueprintDesktopD370.bpl` in `build\Win32\bpl`; nothing written to the IDE's public folders. **Not installed in the IDE; designer registration not verified** (manual step). |
+| `scripts/build.ps1 -Target CoreTests -Run` | **38 found, 38 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target PersistenceTests -Run` (fresh DB `phase2.fdb`) | **6 found, 6 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target ApiTests -Run` | **7 found, 7 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target DesktopTests -RhemaVclRoot C:\Work\rhema-vcl -Run` | **23 found, 23 passed, 0 leaked**. These cover the controllers with fake gateways, record mapping, and the navigation registry: every button route is registered and vice versa, and duplicates are rejected. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**; checker report `R1=3, R3=4, R5=8, R10=3`. This leaves 0 desktop findings and 0 enforced violations. R2 now exempts registration points, and R8 accepts a screen's own `<Screen>.Controller`. |
+
+The desktop was **not launched**. Visual review of the ported screens is the owner's gate: grid columns from DFM, navigation and theme reload.
+
 ## Refactor phase 1 — feature-first domain and application (2026-12-06)
 
 Domain and application moved to `src/<ring>/<Feature|Core>/`. The domain
