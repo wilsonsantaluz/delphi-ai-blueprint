@@ -61,9 +61,11 @@ Then:
 1. Add the migration under `database/migrations/` with the next number. Migrations
    are checksummed and must not contain `COMMIT`/`ROLLBACK`/`CONNECT` control
    statements.
-2. Extend the request scope in `src/api/Blueprint.Api.Scope.pas` and register a
-   Dext attribute controller in `src/api/` (one controller unit per module),
-   mapping to application use cases.
+2. Add `src/api/<Feature>/Blueprint.Api.<Feature>.{Contracts,Module,Controller}.pas`:
+   the module composes each use case from `TApiRequestContext`, and each
+   controller action obtains one use case from it and frees it in
+   `try/finally`. Run `python scripts/sync_project_units.py`; Dext discovers
+   the controller by RTTI.
 3. Whitelist sortable/searchable columns in the infrastructure page query; map
    API field names to columns explicitly.
 4. Add permissions to `PermissionNames` only when they are genuinely

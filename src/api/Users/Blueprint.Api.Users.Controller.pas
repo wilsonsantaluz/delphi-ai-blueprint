@@ -1,4 +1,4 @@
-unit Blueprint.Api.Controllers.Users;
+unit Blueprint.Api.Users.Controller;
 
 // User-management REST controller. One action per explicit user use case.
 
@@ -30,23 +30,35 @@ uses
   Blueprint.Domain.Core.Paging,
   Blueprint.Domain.Users.Account,
   Blueprint.Application.Users.Types,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Scope;
+  Blueprint.Application.Users.ListUsers,
+  Blueprint.Application.Users.CreateUser,
+  Blueprint.Application.Users.UpdateUser,
+  Blueprint.Application.Users.DeleteUser,
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.RequestContext,
+  Blueprint.Api.Users.Contracts,
+  Blueprint.Api.Users.Module;
 
 function TUsersController.List(AContext: IHttpContext): IResult;
 var
+  UseCase: TListUsers;
   Query: TPageQuery;
   Outcome: TUserListResult;
 begin
   Query := PageFrom(AContext);
-  Outcome := ScopeOf(AContext).ListUsers.Execute(Query);
+  UseCase := TUsersModule.ListUsers(RequestOf(AContext));
+  try
+    Outcome := UseCase.Execute(Query);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiJsonResult.Create(200,
     TValue.From<TAccountPage>(AccountPageOf(Outcome, Query)));
 end;
 
 function TUsersController.Post(AContext: IHttpContext): IResult;
 var
+  UseCase: TCreateUser;
   Body: TJSONObject;
   Input: TCreateUserInput;
   Outcome: TAccount;
@@ -58,7 +70,12 @@ begin
     Input.Active := FieldBool(Body, 'active', True);
     Input.RoleIds := FieldStrings(Body, 'role_ids');
     Input.Password := FieldText(Body, 'password');
-    Outcome := ScopeOf(AContext).CreateUser.Execute(Input);
+    UseCase := TUsersModule.CreateUser(RequestOf(AContext));
+    try
+      Outcome := UseCase.Execute(Input);
+    finally
+      UseCase.Free;
+    end;
   finally
     Body.Free;
   end;
@@ -69,6 +86,7 @@ end;
 
 function TUsersController.Put(AContext: IHttpContext): IResult;
 var
+  UseCase: TUpdateUser;
   Body: TJSONObject;
   Input: TUpdateUserInput;
   Outcome: TAccount;
@@ -82,7 +100,12 @@ begin
     Input.Active := FieldBool(Body, 'active', True);
     Input.RoleIds := FieldStrings(Body, 'role_ids');
     Input.Password := FieldText(Body, 'password');
-    Outcome := ScopeOf(AContext).UpdateUser.Execute(Input);
+    UseCase := TUsersModule.UpdateUser(RequestOf(AContext));
+    try
+      Outcome := UseCase.Execute(Input);
+    finally
+      UseCase.Free;
+    end;
   finally
     Body.Free;
   end;
@@ -93,11 +116,17 @@ end;
 
 function TUsersController.Delete(AContext: IHttpContext): IResult;
 var
+  UseCase: TDeleteUser;
   Input: TDeleteUserInput;
 begin
   Input.Id := RouteId(AContext);
   Input.ExpectedVersion := IfMatchVersion(AContext);
-  ScopeOf(AContext).DeleteUser.Execute(Input);
+  UseCase := TUsersModule.DeleteUser(RequestOf(AContext));
+  try
+    UseCase.Execute(Input);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiNoContentResult.Create;
 end;
 

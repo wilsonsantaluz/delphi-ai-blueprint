@@ -12,8 +12,8 @@ still exists (legacy debt; do not copy). Evidence: audit 2026-12.
   everything; the unit grows without bound.
 - **Instead:** generic type in `Core` + specialization in the feature. Only
   registration points grow, one line per feature.
-- **Seen in:** `Desktop.Grid.Adapter`, `Desktop.Api`, `Api.Contracts`,
-  `Infrastructure.Management`, `Domain.Management`.
+- **Seen in:** `Infrastructure.Management` (open, phase 5). Removed:
+  `Desktop.Grid.Adapter`, `Desktop.Api`, `Api.Contracts`, `Domain.Management`.
 
 ### AP-02 "One X for everything" rule
 - **Smell:** a guideline that says a concern lives in *one* adapter, client or
@@ -32,7 +32,7 @@ still exists (legacy debt; do not copy). Evidence: audit 2026-12.
   policy).
 - **Instead:** constructor injection, with composition done by the feature's
   `Module` at the registration point.
-- **Seen in:** `Api.Scope`.
+- **Seen in:** `Api.Scope` (removed in phase 4).
 
 ### AP-04 Magic numbers as identity
 - **Smell:** `case Tag of 0: … 1: …`, loops `for Tag := 0 to 5`, the same
@@ -128,7 +128,7 @@ still exists (legacy debt; do not copy). Evidence: audit 2026-12.
 
 ### AP-32 Mixed ownership
 - **Smell:** an object field and an interface field to the same instance.
-- **Seen in:** `TApiScope` (O4).
+- **Seen in:** `TApiScope` (O4, removed in phase 4); `TScopedRepository` (phase 5).
 
 ## Process
 

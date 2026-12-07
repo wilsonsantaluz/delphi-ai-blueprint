@@ -56,6 +56,11 @@ type
 // Call once at bootstrap before accepting worker requests. No global DB handle.
 procedure ConfigurePersistence(const AName, ADatabase, AVendorLib: string);
 
+// The concrete persistence behind an opaque request-owned reference. Only
+// composition code (API feature modules) calls this; raises EInvalidCast when
+// the reference is not a TRequestPersistence.
+function RequestPersistenceOf(const AOwner: IInterface): TRequestPersistence;
+
 implementation
 
 uses FireDAC.Stan.Option, FireDAC.Stan.Param, FireDAC.ConsoleUI.Wait, FireDAC.Phys.FB,
@@ -286,6 +291,11 @@ begin
     Q.ParamByName('correlation').AsString := FCorrelationId;
     Q.ExecSQL;
   finally Q.Free end;
+end;
+
+function RequestPersistenceOf(const AOwner: IInterface): TRequestPersistence;
+begin
+  Result := AOwner as TRequestPersistence;
 end;
 
 end.

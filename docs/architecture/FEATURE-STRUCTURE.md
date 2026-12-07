@@ -20,9 +20,9 @@ src/
     Security/        Passwords
     <Feature>/       Repository
   api/
-    Core/            Host, Middleware, Transport, Errors, Paging, RequestContext
+    Core/            Host, Middleware, Transport, Errors, RequestContext
     <Feature>/       Contracts, Controller, Module
-    Blueprint.Api.Modules.pas          registration point
+    Blueprint.Api.Modules.pas          request composition (persistence, log, authentication)
     Blueprint.Api.Server.dpr
   desktop/
     Core/            Http, Session, Grid (TGridBinder<T>, TGridRowMapper<T>), ListController (TListController<T>), Frame, Screens
@@ -53,7 +53,7 @@ cases; a feature without persistence has no repository.
 | infrastructure | `Repository` | implements the domain ports with parameterized SQL and a sort whitelist | begin/commit transactions; hold its own connection |
 | api | `Contracts` | wire records and explicit mapping from application results | contain business rules |
 | api | `Controller` | Dext attribute controller: bind, call one use case, return `IResult` | build SQL, construct repositories, name an action `Create` |
-| api | `Module` | composes the feature's use cases from the request context | be referenced by anything except `Blueprint.Api.Modules` |
+| api | `Module` | registration point: class functions that compose each use case from `TApiRequestContext` (caller owns the result) | be referenced outside its own feature's controller and the composition root (`Api.Modules`, `.dpr`) |
 | desktop | `Gateway` | `I<Feature>Gateway` + HTTP implementation; JSON ⇄ typed rows | hold UI state |
 | desktop | `Grid` | `T<Entity>GridMapper` (row → grid JSON, key) | define columns in code if the DFM can hold them |
 | desktop | `Controller` | browse/edit state, paging policy, validation feedback, commands | touch VCL controls, JSON or HTTP directly |
@@ -69,8 +69,9 @@ cases; a feature without persistence has no repository.
    permission catalog.
 3. Application: `Types` and one unit per use case.
 4. Infrastructure: repository in `src/infrastructure/<Feature>/`.
-5. API: `Contracts`, `Controller`, `Module`; one line in
-   `Blueprint.Api.Modules`; `uses` + `DCCReference` in the API project.
+5. API: `Contracts`, `Controller`, `Module` in `src/api/<Feature>/`; `uses` +
+   `DCCReference` in the API project (`scripts/sync_project_units.py`).
+   Controllers are discovered by RTTI; `Blueprint.Api.Modules` is not edited.
 6. Desktop: `Gateway`, `Grid`, `Controller`, `Frame` (.pas/.dfm), `Module`;
    one line in `Blueprint.Desktop.Modules`; menu button in the Main DFM with
    `HelpKeyword = '<screen-id>'`; `uses` + `DCCReference` + `<Form>` in the
@@ -97,8 +98,8 @@ goes into the legacy unit, and the commit says so.
 | `Blueprint.Domain.Errors` + exceptions in `Domain.Management` | two overlapping hierarchies | `Domain.Core.Errors` (closed hierarchy, mapped by base class) |
 | `Blueprint.Infrastructure.Management` | six repositories | `Infrastructure.Core.Repository` + `Infrastructure.<Feature>.Repository` |
 | `Blueprint.Infrastructure.Persistence` | connection, UoW, ids, audit **and** the Customer repository | `Infrastructure.Core.Persistence` + `Infrastructure.Customers.Repository` |
-| `Blueprint.Api.Scope` | service locator with 19 use-case getters | `Api.Core.RequestContext` + `Api.<Feature>.Module` |
-| `Blueprint.Api.Contracts` | wire records and mappers of every feature | `Api.Core.Paging` + `Api.<Feature>.Contracts` |
+| ~~`Blueprint.Api.Scope`~~ | service locator with 19 use-case getters | **removed** (phase 4): `Api.Core.RequestContext` + `Api.<Feature>.Module` + `Api.Modules` |
+| ~~`Blueprint.Api.Contracts`~~ | wire records and mappers of every feature | **removed** (phase 4): `Api.<Feature>.Contracts`; error envelope in `Api.Core.Errors` |
 | `Blueprint.Desktop.Api` | one HTTP client class with 25 methods of 7 features | `Desktop.Core.Http`, `Desktop.Core.Session`, `Desktop.<Feature>.Gateway` |
 | `Blueprint.Desktop.Grid.Adapter` | `ShowCustomers`, `ShowUsers`, … in one class | `Desktop.Core.Grid` + `Desktop.<Feature>.Grid` |
 | `Blueprint.Desktop.Main` | `case` tables over screen numbers, palette mapping | `Desktop.Shell.Main` + `Desktop.Core.Screens` + `Desktop.Modules`; palette → `Settings` |

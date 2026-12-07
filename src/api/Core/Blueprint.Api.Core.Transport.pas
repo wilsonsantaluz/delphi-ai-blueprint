@@ -1,4 +1,4 @@
-unit Blueprint.Api.Transport;
+unit Blueprint.Api.Core.Transport;
 
 // Pure HTTP adaptation helpers: request parsing, request ids, ETags and the
 // IResult response objects that serialize typed wire contracts. No business

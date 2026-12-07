@@ -1,4 +1,4 @@
-unit Blueprint.Api.Server.Host;
+unit Blueprint.Api.Core.Host;
 
 // Loopback-only HTTP host. Dext's bundled Indy host binds every interface;
 // the API must stay reachable only from 127.0.0.1, so this host reuses the
@@ -117,7 +117,7 @@ procedure TLoopbackWebServer.HandleParseAuthentication(AContext: TIdContext;
   const AAuthType, AAuthData: string; var VUsername, VPassword: string;
   var Handled: Boolean);
 begin
-  // Bearer tokens are validated by Blueprint.Api.Middleware, not by Indy.
+  // Bearer tokens are validated by Blueprint.Api.Core.Middleware, not by Indy.
   Handled := True;
 end;
 

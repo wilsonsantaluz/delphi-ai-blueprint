@@ -47,8 +47,11 @@ permissions, whether there is a desktop screen.
    permission, runs `RunInTransaction`, audits, and returns typed results.
 4. Infrastructure: repository with parameterized SQL and an explicit sort
    whitelist. It never commits and never interpolates client identifiers.
-5. API: `Contracts`, `Controller` (actions `List/Get/Post/Put/Delete`, never
-   `Create`), `Module`; one line in `Blueprint.Api.Modules`.
+5. API in `src/api/<Feature>/`: `Contracts`, `Module` (class functions that
+   compose each use case from `TApiRequestContext`; caller owns the result),
+   `Controller` (actions `List/Get/Post/Put/Delete`, never `Create`; each
+   obtains one use case from its module and frees it in `try/finally`).
+   `Blueprint.Api.Modules` is not edited. Reference: `src/api/Customers/`.
 6. Desktop: use the `delphi-vcl-mvc` skill for `Gateway`, `Grid`,
    `Controller`, `Frame` (.pas/.dfm) and `Module`; one line in
    `Blueprint.Desktop.Modules`; a menu button with `HelpKeyword` in the Main

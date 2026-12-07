@@ -17,6 +17,45 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 4 — feature-first API (2026-12-07)
+
+Phase 3 (remaining desktop features) had already been completed inside phase 2;
+the checker reports no desktop findings.
+
+The API moved to `src/api/<Core|Feature>/`. `Blueprint.Api.Scope` (service
+locator with 19 use-case getters) and `Blueprint.Api.Contracts` (wire records
+of every feature) were deleted.
+
+- **Core:** `Transport`, `Errors` (error envelope), `Middleware`
+  (`TApiRequestMiddleware`), `Host`, and `RequestContext`
+  (`TApiRequestContext`: opaque persistence, token, correlation id, identity,
+  policy, log sink; `IApiRequestComposition`). Core names no feature and no
+  infrastructure class.
+- **Each feature** (`Customers`, `Users`, `Roles`, `Identity`, `Audit`, `Logs`,
+  `Dashboard`, `Preferences`; `Health` controller only; `Bootstrap` module
+  only) owns its `Contracts`, `Controller` and `Module`. The module composes
+  each use case from the request context; the action frees it in
+  `try/finally`. `TObservabilityController` was split into the Audit, Logs and
+  Dashboard controllers (routes unchanged).
+- **Composition:** `Blueprint.Api.Modules` (`TApiComposition`) creates the
+  request persistence and log sink and delegates authentication to the
+  Identity module. It is not edited per feature.
+- **Ownership:** O4 fixed (see MEMORY-MANAGEMENT). Dext DI for use cases was
+  **not** adopted; the Scoped-with-request-context spike remains open.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | all targets compiled; zero errors/warnings/hints in repository code; only the upstream Rhema `SelectColumn` hint (H2219, ×2). |
+| `scripts/build.ps1 -Target ApiTests -Run` | **7 found, 7 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target CoreTests -Run` | **38 found, 38 passed, 0 leaked**. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**; migrations 001–003 on a fresh disposable database; no leak report on stderr. |
+| `python scripts/validate.py fast` | **FAST PASS**; checker report `R3=1, R10=1` (both `Infrastructure.Management`, phase 5); 0 API findings (was `R1=3, R3=3, R5=8, R10=2`). |
+
+Compiled by `-Target All` but not run in this phase: `PersistenceTests`
+(the only infrastructure change is the new `RequestPersistenceOf` function,
+exercised by the integration run) and `DesktopTests` (no desktop source
+changed).
+
 ## Refactor phase 2 — feature-first desktop (2026-12-07)
 
 The desktop moved to `src/desktop/<Core|Shell|Feature>/`.

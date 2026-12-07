@@ -1,4 +1,4 @@
-unit Blueprint.Api.Errors;
+unit Blueprint.Api.Core.Errors;
 
 // Maps application and domain exceptions to the stable REST error envelope
 // { "error": { "code", "message" }, "request_id" }.
@@ -13,15 +13,25 @@ uses
 type
   ETooManyRequests = class(Exception);
 
+  // Wire shape of every error. Lowercase field names are the JSON names.
+  TErrorBody = record
+    code: string;
+    message: string;
+  end;
+
+  TErrorEnvelope = record
+    error: TErrorBody;
+    request_id: string;
+  end;
+
 procedure WriteApiError(AContext: IHttpContext; const E: Exception);
 
 implementation
 
 uses
   Blueprint.Domain.Core.Errors,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Scope;
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.RequestContext;
 
 function LooksLikeIntegrityViolation(const AValue: string): Boolean;
 var
@@ -92,7 +102,7 @@ var
   Status: Integer;
   Code, MessageText, RequestId: string;
   Body: TErrorEnvelope;
-  Scope: TApiScope;
+  Request: TApiRequestContext;
 begin
   MapException(E, Status, Code);
   if Status = 500 then
@@ -107,9 +117,9 @@ begin
   begin
     // Keep the technical detail in the logs while the client gets a safe text.
     try
-      Scope := ScopeOf(AContext);
-      if Scope <> nil then
-        Scope.LogError('api.unhandled', E.ClassName + ': ' + E.Message);
+      Request := RequestOf(AContext);
+      if Request <> nil then
+        Request.LogError('api.unhandled', E.ClassName + ': ' + E.Message);
     except
       // Diagnostics must never mask the original error.
     end;

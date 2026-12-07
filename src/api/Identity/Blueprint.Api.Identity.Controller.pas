@@ -1,4 +1,4 @@
-unit Blueprint.Api.Controllers.Auth;
+unit Blueprint.Api.Identity.Controller;
 
 // Authentication and permission controllers. Each action delegates to one
 // explicit application use case; the login throttle is transport policy.
@@ -33,12 +33,14 @@ uses
   System.SyncObjs,
   System.Generics.Collections,
   System.DateUtils,
-  Blueprint.Domain.Core.Errors,
   Blueprint.Application.Identity.Types,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Errors,
-  Blueprint.Api.Scope;
+  Blueprint.Application.Identity.Login,
+  Blueprint.Application.Identity.Logout,
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.Errors,
+  Blueprint.Api.Core.RequestContext,
+  Blueprint.Api.Identity.Contracts,
+  Blueprint.Api.Identity.Module;
 
 type
   TLoginThrottle = class
@@ -51,12 +53,6 @@ type
 var
   FThrottle: TDictionary<string, TLoginThrottle>;
   FThrottleLock: TCriticalSection;
-
-procedure RequireIdentity(const AScope: TApiScope);
-begin
-  if AScope.Identity.UserId = '' then
-    raise EAuthentication.Create('Authentication required.');
-end;
 
 function ThrottleKey(AContext: IHttpContext; const ALogin: string): string;
 begin
@@ -120,6 +116,7 @@ function TAuthController.Login(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TLoginInput;
+  UseCase: TLogin;
   Outcome: TLoginResult;
   Key: string;
 begin
@@ -130,7 +127,12 @@ begin
     Key := ThrottleKey(AContext, Input.Login);
     CheckThrottle(Key);
     try
-      Outcome := ScopeOf(AContext).Login.Execute(Input);
+      UseCase := TIdentityModule.Login(RequestOf(AContext));
+      try
+        Outcome := UseCase.Execute(Input);
+      finally
+        UseCase.Free;
+      end;
     except
       RecordFailure(Key);
       raise;
@@ -145,27 +147,33 @@ end;
 
 function TAuthController.Logout(AContext: IHttpContext): IResult;
 var
-  Scope: TApiScope;
+  Request: TApiRequestContext;
+  UseCase: TLogout;
 begin
-  Scope := ScopeOf(AContext);
-  RequireIdentity(Scope);
-  Scope.Logout.Execute(Scope.Token);
+  Request := RequestOf(AContext);
+  Request.RequireIdentity;
+  UseCase := TIdentityModule.Logout(Request);
+  try
+    UseCase.Execute(Request.Token);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiNoContentResult.Create;
 end;
 
 function TAuthController.Me(AContext: IHttpContext): IResult;
 var
-  Scope: TApiScope;
+  Request: TApiRequestContext;
 begin
-  Scope := ScopeOf(AContext);
-  RequireIdentity(Scope);
+  Request := RequestOf(AContext);
+  Request.RequireIdentity;
   Result := TApiJsonResult.Create(200, TValue.From<TIdentityResponse>(
-    IdentityOf(Scope.Identity)));
+    IdentityOf(Request.Identity)));
 end;
 
 function TAuthController.Permissions(AContext: IHttpContext): IResult;
 begin
-  RequireIdentity(ScopeOf(AContext));
+  RequestOf(AContext).RequireIdentity;
   Result := TApiJsonResult.Create(200, TValue.From<TPermissionsResponse>(
     PermissionsResponseOf));
 end;

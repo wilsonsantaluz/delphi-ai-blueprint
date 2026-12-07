@@ -1,4 +1,4 @@
-unit Blueprint.Api.Controllers.Roles;
+unit Blueprint.Api.Roles.Controller;
 
 // Role-management REST controller. One action per explicit role use case.
 
@@ -30,23 +30,35 @@ uses
   Blueprint.Domain.Core.Paging,
   Blueprint.Domain.Roles.Role,
   Blueprint.Application.Roles.Types,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Scope;
+  Blueprint.Application.Roles.ListRoles,
+  Blueprint.Application.Roles.CreateRole,
+  Blueprint.Application.Roles.UpdateRole,
+  Blueprint.Application.Roles.DeleteRole,
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.RequestContext,
+  Blueprint.Api.Roles.Contracts,
+  Blueprint.Api.Roles.Module;
 
 function TRolesController.List(AContext: IHttpContext): IResult;
 var
+  UseCase: TListRoles;
   Query: TPageQuery;
   Outcome: TRoleListResult;
 begin
   Query := PageFrom(AContext);
-  Outcome := ScopeOf(AContext).ListRoles.Execute(Query);
+  UseCase := TRolesModule.ListRoles(RequestOf(AContext));
+  try
+    Outcome := UseCase.Execute(Query);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiJsonResult.Create(200,
     TValue.From<TRolePage>(RolePageOf(Outcome, Query)));
 end;
 
 function TRolesController.Post(AContext: IHttpContext): IResult;
 var
+  UseCase: TCreateRole;
   Body: TJSONObject;
   Input: TCreateRoleInput;
   Outcome: TRole;
@@ -56,7 +68,12 @@ begin
     Input.Code := FieldText(Body, 'code');
     Input.DisplayName := FieldText(Body, 'display_name');
     Input.Permissions := FieldStrings(Body, 'permissions');
-    Outcome := ScopeOf(AContext).CreateRole.Execute(Input);
+    UseCase := TRolesModule.CreateRole(RequestOf(AContext));
+    try
+      Outcome := UseCase.Execute(Input);
+    finally
+      UseCase.Free;
+    end;
   finally
     Body.Free;
   end;
@@ -67,6 +84,7 @@ end;
 
 function TRolesController.Put(AContext: IHttpContext): IResult;
 var
+  UseCase: TUpdateRole;
   Body: TJSONObject;
   Input: TUpdateRoleInput;
   Outcome: TRole;
@@ -78,7 +96,12 @@ begin
     Input.Code := FieldText(Body, 'code');
     Input.DisplayName := FieldText(Body, 'display_name');
     Input.Permissions := FieldStrings(Body, 'permissions');
-    Outcome := ScopeOf(AContext).UpdateRole.Execute(Input);
+    UseCase := TRolesModule.UpdateRole(RequestOf(AContext));
+    try
+      Outcome := UseCase.Execute(Input);
+    finally
+      UseCase.Free;
+    end;
   finally
     Body.Free;
   end;
@@ -89,11 +112,17 @@ end;
 
 function TRolesController.Delete(AContext: IHttpContext): IResult;
 var
+  UseCase: TDeleteRole;
   Input: TDeleteRoleInput;
 begin
   Input.Id := RouteId(AContext);
   Input.ExpectedVersion := IfMatchVersion(AContext);
-  ScopeOf(AContext).DeleteRole.Execute(Input);
+  UseCase := TRolesModule.DeleteRole(RequestOf(AContext));
+  try
+    UseCase.Execute(Input);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiNoContentResult.Create;
 end;
 

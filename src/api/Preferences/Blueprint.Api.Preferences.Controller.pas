@@ -1,4 +1,4 @@
-unit Blueprint.Api.Controllers.Preferences;
+unit Blueprint.Api.Preferences.Controller;
 
 // Preferences REST controller for the authenticated user.
 
@@ -24,21 +24,31 @@ implementation
 uses
   System.JSON,
   Blueprint.Application.Preferences.Types,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Scope;
+  Blueprint.Application.Preferences.GetPreferences,
+  Blueprint.Application.Preferences.SavePreferences,
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.RequestContext,
+  Blueprint.Api.Preferences.Contracts,
+  Blueprint.Api.Preferences.Module;
 
 function TPreferencesController.Get(AContext: IHttpContext): IResult;
 var
+  UseCase: TGetPreferences;
   Outcome: TPreferencesResult;
 begin
-  Outcome := ScopeOf(AContext).GetPreferences.Execute;
+  UseCase := TPreferencesModule.GetPreferences(RequestOf(AContext));
+  try
+    Outcome := UseCase.Execute;
+  finally
+    UseCase.Free;
+  end;
   Result := TApiJsonResult.Create(200,
     TValue.From<TPreferencesResponse>(PreferencesOf(Outcome)));
 end;
 
 function TPreferencesController.Save(AContext: IHttpContext): IResult;
 var
+  UseCase: TSavePreferences;
   Body: TJSONObject;
   Input: TSavePreferencesInput;
   Outcome: TPreferencesResult;
@@ -47,7 +57,12 @@ begin
   try
     Input.ThemeMode := FieldText(Body, 'theme_mode');
     Input.Palette := FieldText(Body, 'palette');
-    Outcome := ScopeOf(AContext).SavePreferences.Execute(Input);
+    UseCase := TPreferencesModule.SavePreferences(RequestOf(AContext));
+    try
+      Outcome := UseCase.Execute(Input);
+    finally
+      UseCase.Free;
+    end;
   finally
     Body.Free;
   end;

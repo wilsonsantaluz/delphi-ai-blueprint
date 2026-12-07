@@ -3,8 +3,9 @@ program Blueprint.Api.Server;
 {$APPTYPE CONSOLE}
 
 // Composition root for the HTTP API. Dext scans the attribute controllers,
-// the scope middleware owns the per-request persistence context, and the
-// loopback host keeps the socket bound to 127.0.0.1.
+// the request middleware owns the per-request context built by
+// Blueprint.Api.Modules, and the loopback host keeps the socket bound to
+// 127.0.0.1.
 
 uses
   System.SysUtils,
@@ -66,40 +67,63 @@ uses
   Blueprint.Infrastructure.Management in '..\infrastructure\Blueprint.Infrastructure.Management.pas',
   Blueprint.Infrastructure.Passwords in '..\infrastructure\Blueprint.Infrastructure.Passwords.pas',
   Blueprint.Infrastructure.Persistence in '..\infrastructure\Blueprint.Infrastructure.Persistence.pas',
-  Blueprint.Api.Contracts in 'Blueprint.Api.Contracts.pas',
-  Blueprint.Api.Controllers.Auth in 'Blueprint.Api.Controllers.Auth.pas',
-  Blueprint.Api.Controllers.Customers in 'Blueprint.Api.Controllers.Customers.pas',
-  Blueprint.Api.Controllers.Health in 'Blueprint.Api.Controllers.Health.pas',
-  Blueprint.Api.Controllers.Observability in 'Blueprint.Api.Controllers.Observability.pas',
-  Blueprint.Api.Controllers.Preferences in 'Blueprint.Api.Controllers.Preferences.pas',
-  Blueprint.Api.Controllers.Roles in 'Blueprint.Api.Controllers.Roles.pas',
-  Blueprint.Api.Controllers.Users in 'Blueprint.Api.Controllers.Users.pas',
-  Blueprint.Api.Errors in 'Blueprint.Api.Errors.pas',
-  Blueprint.Api.Middleware in 'Blueprint.Api.Middleware.pas',
-  Blueprint.Api.Scope in 'Blueprint.Api.Scope.pas',
-  Blueprint.Api.Server.Host in 'Blueprint.Api.Server.Host.pas',
-  Blueprint.Api.Transport in 'Blueprint.Api.Transport.pas';
+  Blueprint.Api.Audit.Contracts in 'Audit\Blueprint.Api.Audit.Contracts.pas',
+  Blueprint.Api.Audit.Controller in 'Audit\Blueprint.Api.Audit.Controller.pas',
+  Blueprint.Api.Audit.Module in 'Audit\Blueprint.Api.Audit.Module.pas',
+  Blueprint.Api.Modules in 'Blueprint.Api.Modules.pas',
+  Blueprint.Api.Bootstrap.Module in 'Bootstrap\Blueprint.Api.Bootstrap.Module.pas',
+  Blueprint.Api.Core.Errors in 'Core\Blueprint.Api.Core.Errors.pas',
+  Blueprint.Api.Core.Host in 'Core\Blueprint.Api.Core.Host.pas',
+  Blueprint.Api.Core.Middleware in 'Core\Blueprint.Api.Core.Middleware.pas',
+  Blueprint.Api.Core.RequestContext in 'Core\Blueprint.Api.Core.RequestContext.pas',
+  Blueprint.Api.Core.Transport in 'Core\Blueprint.Api.Core.Transport.pas',
+  Blueprint.Api.Customers.Contracts in 'Customers\Blueprint.Api.Customers.Contracts.pas',
+  Blueprint.Api.Customers.Controller in 'Customers\Blueprint.Api.Customers.Controller.pas',
+  Blueprint.Api.Customers.Module in 'Customers\Blueprint.Api.Customers.Module.pas',
+  Blueprint.Api.Dashboard.Contracts in 'Dashboard\Blueprint.Api.Dashboard.Contracts.pas',
+  Blueprint.Api.Dashboard.Controller in 'Dashboard\Blueprint.Api.Dashboard.Controller.pas',
+  Blueprint.Api.Dashboard.Module in 'Dashboard\Blueprint.Api.Dashboard.Module.pas',
+  Blueprint.Api.Health.Controller in 'Health\Blueprint.Api.Health.Controller.pas',
+  Blueprint.Api.Identity.Contracts in 'Identity\Blueprint.Api.Identity.Contracts.pas',
+  Blueprint.Api.Identity.Controller in 'Identity\Blueprint.Api.Identity.Controller.pas',
+  Blueprint.Api.Identity.Module in 'Identity\Blueprint.Api.Identity.Module.pas',
+  Blueprint.Api.Logs.Contracts in 'Logs\Blueprint.Api.Logs.Contracts.pas',
+  Blueprint.Api.Logs.Controller in 'Logs\Blueprint.Api.Logs.Controller.pas',
+  Blueprint.Api.Logs.Module in 'Logs\Blueprint.Api.Logs.Module.pas',
+  Blueprint.Api.Preferences.Contracts in 'Preferences\Blueprint.Api.Preferences.Contracts.pas',
+  Blueprint.Api.Preferences.Controller in 'Preferences\Blueprint.Api.Preferences.Controller.pas',
+  Blueprint.Api.Preferences.Module in 'Preferences\Blueprint.Api.Preferences.Module.pas',
+  Blueprint.Api.Roles.Contracts in 'Roles\Blueprint.Api.Roles.Contracts.pas',
+  Blueprint.Api.Roles.Controller in 'Roles\Blueprint.Api.Roles.Controller.pas',
+  Blueprint.Api.Roles.Module in 'Roles\Blueprint.Api.Roles.Module.pas',
+  Blueprint.Api.Users.Contracts in 'Users\Blueprint.Api.Users.Contracts.pas',
+  Blueprint.Api.Users.Controller in 'Users\Blueprint.Api.Users.Controller.pas',
+  Blueprint.Api.Users.Module in 'Users\Blueprint.Api.Users.Module.pas';
 
 var
   Port: Integer;
   DbPath, ClientLib, SeedLogin, SeedPassword: string;
+  Composition: IApiRequestComposition;
   App: IWebApplication;
 
 procedure LogStartup;
-var Scope: TApiScope;
+var
+  Request: TApiRequestContext;
 begin
   // A fresh database otherwise has an empty technical log, which makes the
   // logs screen look broken; record the lifecycle event itself.
-  Scope := TApiScope.Create('blueprint', '', NewCorrelationId);
+  Request := Composition.CreateRequest('', NewCorrelationId);
   try
-    Scope.LogEvent('INFO', 'server.starting', 'Blueprint API listening on 127.0.0.1:' + IntToStr(Port));
+    Request.LogEvent('INFO', 'server.starting', 'Blueprint API listening on 127.0.0.1:' + IntToStr(Port));
   finally
-    Scope.Free;
+    Request.Free;
   end;
 end;
 
 procedure BootstrapAdministrator;
-var Scope: TApiScope;
+var
+  Request: TApiRequestContext;
+  UseCase: TBootstrapAdministrator;
 begin
   SeedLogin := Trim(GetEnvironmentVariable('BLUEPRINT_ADMIN_LOGIN'));
   SeedPassword := GetEnvironmentVariable('BLUEPRINT_ADMIN_PASSWORD');
@@ -108,12 +132,16 @@ begin
       'Bootstrap requires BLUEPRINT_ADMIN_LOGIN and BLUEPRINT_ADMIN_PASSWORD.');
   if Length(SeedPassword) < 12 then
     raise EArgumentException.Create('Bootstrap password must have at least 12 characters.');
-  Scope := TApiScope.Create('blueprint', '', NewCorrelationId);
+  Request := Composition.CreateRequest('', NewCorrelationId);
   try
-    Scope.SetBootstrapActor;
-    Scope.Bootstrap.Execute(SeedLogin, SeedPassword);
+    UseCase := TBootstrapModule.BootstrapAdministrator(Request);
+    try
+      UseCase.Execute(SeedLogin, SeedPassword);
+    finally
+      UseCase.Free;
+    end;
   finally
-    Scope.Free;
+    Request.Free;
   end;
   Writeln('Administrator account created. Remove BLUEPRINT_ADMIN_PASSWORD from the environment.');
 end;
@@ -135,6 +163,7 @@ begin
   if ClientLib = '' then
     raise EArgumentException.Create('Set BLUEPRINT_FB_CLIENT to the verified fbclient.dll path.');
   ConfigurePersistence('blueprint', DbPath, ClientLib);
+  Composition := TApiComposition.Create('blueprint');
 
   if (ParamCount > 0) and SameText(ParamStr(1), '--bootstrap') then
   begin
@@ -149,7 +178,7 @@ begin
   // request owns its persistence context and every failure is serialized.
   // Unwrap exposes the IApplicationBuilder overload that accepts a middleware
   // instance; the TAppBuilder record helper only forwards TClass overloads.
-  App.Builder.Unwrap.UseMiddleware(TApiScopeMiddleware.Create('blueprint'));
+  App.Builder.Unwrap.UseMiddleware(TApiRequestMiddleware.Create(Composition));
 
   // MapControllers must precede UseSwagger: the Swagger middleware caches the
   // routes registered so far when it is constructed.

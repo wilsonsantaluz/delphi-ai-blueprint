@@ -1,7 +1,6 @@
-unit Blueprint.Api.Controllers.Observability;
+unit Blueprint.Api.Audit.Controller;
 
-// Read-only observability controllers: audit trail, technical logs and the
-// dashboard counters. One action per application use case.
+// Read-only audit trail controller.
 
 interface
 
@@ -12,14 +11,10 @@ uses
 
 type
   [ApiController('/v1')]
-  TObservabilityController = class
+  TAuditController = class
   public
     [HttpGet('/audit-logs')]
-    function AuditLogs(AContext: IHttpContext): IResult;
-    [HttpGet('/system-logs')]
-    function SystemLogs(AContext: IHttpContext): IResult;
-    [HttpGet('/dashboard')]
-    function Dashboard(AContext: IHttpContext): IResult;
+    function List(AContext: IHttpContext): IResult;
   end;
 
 implementation
@@ -27,44 +22,30 @@ implementation
 uses
   Blueprint.Domain.Core.Paging,
   Blueprint.Application.Audit.Types,
-  Blueprint.Application.Logs.Types,
-  Blueprint.Application.Dashboard.Types,
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport,
-  Blueprint.Api.Scope;
+  Blueprint.Application.Audit.ListAuditEvents,
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.RequestContext,
+  Blueprint.Api.Audit.Contracts,
+  Blueprint.Api.Audit.Module;
 
-function TObservabilityController.AuditLogs(AContext: IHttpContext): IResult;
+function TAuditController.List(AContext: IHttpContext): IResult;
 var
   Query: TPageQuery;
+  UseCase: TListAuditEvents;
   Outcome: TAuditListResult;
 begin
   Query := PageFrom(AContext);
-  Outcome := ScopeOf(AContext).ListAuditEvents.Execute(Query);
+  UseCase := TAuditModule.ListAuditEvents(RequestOf(AContext));
+  try
+    Outcome := UseCase.Execute(Query);
+  finally
+    UseCase.Free;
+  end;
   Result := TApiJsonResult.Create(200,
     TValue.From<TEventPage>(EventPageOf(Outcome, Query)));
 end;
 
-function TObservabilityController.SystemLogs(AContext: IHttpContext): IResult;
-var
-  Query: TPageQuery;
-  Outcome: TLogListResult;
-begin
-  Query := PageFrom(AContext);
-  Outcome := ScopeOf(AContext).ListSystemLogs.Execute(Query);
-  Result := TApiJsonResult.Create(200,
-    TValue.From<TLogPage>(LogPageOf(Outcome, Query)));
-end;
-
-function TObservabilityController.Dashboard(AContext: IHttpContext): IResult;
-var
-  Outcome: TDashboardResult;
-begin
-  Outcome := ScopeOf(AContext).GetDashboard.Execute;
-  Result := TApiJsonResult.Create(200,
-    TValue.From<TDashboardResponse>(DashboardOf(Outcome)));
-end;
-
 initialization
-  TObservabilityController.ClassName;
+  TAuditController.ClassName;
 
 end.

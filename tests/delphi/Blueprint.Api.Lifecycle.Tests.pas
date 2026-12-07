@@ -75,7 +75,7 @@ uses
   System.SysUtils, System.SyncObjs, System.Net.HttpClient,
   Dext.DI.Interfaces, Dext.DI.Core,
   Dext.Web, Dext.Web.Results,
-  Blueprint.Api.Server.Host;
+  Blueprint.Api.Core.Host;
 
 var
   Created, Destroyed: Integer;           // probe services

@@ -1,4 +1,4 @@
-unit Blueprint.Api.Controllers.Health;
+unit Blueprint.Api.Health.Controller;
 
 // Health probe controller. Kept in its own unit so the composition root can
 // link controllers explicitly and the RTTI scanner never loses them.
@@ -11,6 +11,10 @@ uses
   Dext.Web.Routing.Attributes;
 
 type
+  THealthResponse = record
+    status: string;
+  end;
+
   [ApiController('')]
   THealthController = class
   public
@@ -21,8 +25,7 @@ type
 implementation
 
 uses
-  Blueprint.Api.Contracts,
-  Blueprint.Api.Transport;
+  Blueprint.Api.Core.Transport;
 
 function THealthController.Health(AContext: IHttpContext): IResult;
 var

@@ -50,8 +50,8 @@ ADR-0005.
 | Registration point | Registers |
 |---|---|
 | `src/api/Blueprint.Api.Server.dpr` + `.dproj` | feature units (`uses`, `DCCReference`) |
-| `src/api/Blueprint.Api.Modules.pas` *(planned)* | one `Add<Feature>` call per feature |
-| `src/api/<Feature>/Blueprint.Api.<Feature>.Module.pas` *(planned)* | the feature's own use-case composition |
+| `src/api/Blueprint.Api.Modules.pas` | the per-request composition (persistence, diagnostic log, authentication); not edited per feature |
+| `src/api/<Feature>/Blueprint.Api.<Feature>.Module.pas` | the feature's own use-case composition |
 | `src/desktop/Blueprint.Desktop.dpr` + `.dproj` | feature units |
 | `src/desktop/Blueprint.Desktop.Modules.pas` *(planned)* | one `Register` call per screen |
 | `src/desktop/Shell/Blueprint.Desktop.Shell.Main.dfm` | one menu button per screen (`HelpKeyword` = screen id) |

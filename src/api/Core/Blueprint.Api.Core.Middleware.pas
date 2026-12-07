@@ -1,50 +1,53 @@
-unit Blueprint.Api.Middleware;
+unit Blueprint.Api.Core.Middleware;
 
-// Outer HTTP middleware: assigns the request id, builds the per-request
-// composition scope, authenticates the bearer token and maps unhandled
-// exceptions to the stable error envelope.
+// Outer HTTP middleware: assigns the request id, asks the composition for the
+// per-request context, authenticates the bearer token and maps unhandled
+// exceptions to the stable error envelope. It names no feature.
 
 interface
 
 uses
   System.SysUtils,
   Dext.Web.Interfaces,
-  Blueprint.Api.Scope;
+  Blueprint.Api.Core.RequestContext;
 
 type
-  TApiScopeMiddleware = class(TInterfacedObject, IMiddleware)
+  TApiRequestMiddleware = class(TInterfacedObject, IMiddleware)
   private
-    FConnectionName: string;
+    FComposition: IApiRequestComposition;
   public
-    constructor Create(const AConnectionName: string);
+    constructor Create(const AComposition: IApiRequestComposition);
     procedure Invoke(AContext: IHttpContext; ANext: TRequestDelegate);
   end;
 
 implementation
 
 uses
-  Blueprint.Api.Transport,
-  Blueprint.Api.Errors;
+  Blueprint.Api.Core.Transport,
+  Blueprint.Api.Core.Errors;
 
-constructor TApiScopeMiddleware.Create(const AConnectionName: string);
+constructor TApiRequestMiddleware.Create(const AComposition: IApiRequestComposition);
 begin
   inherited Create;
-  FConnectionName := AConnectionName;
+  if AComposition = nil then
+    raise EArgumentNilException.Create('AComposition');
+  FComposition := AComposition;
 end;
 
-procedure TApiScopeMiddleware.Invoke(AContext: IHttpContext;
+procedure TApiRequestMiddleware.Invoke(AContext: IHttpContext;
   ANext: TRequestDelegate);
 var
-  Scope: TApiScope;
+  Request: TApiRequestContext;
   Token: string;
 begin
   SetRequestId(AContext, CorrelationIdOf(AContext));
   AContext.Response.AddHeader('X-Request-Id', RequestIdOf(AContext));
 
-  Scope := nil;
+  Request := nil;
   try
     try
       Token := BearerTokenOf(AContext);
+      Request := FComposition.CreateRequest(Token, RequestIdOf(AContext));
     except
       on E: Exception do
       begin
@@ -57,12 +60,10 @@ begin
       end;
     end;
 
-    Scope := TApiScope.Create(FConnectionName, Token, RequestIdOf(AContext));
-    SetScopeOf(AContext, Scope);
-
+    SetRequestOf(AContext, Request);
     try
       if Token <> '' then
-        Scope.Authenticate;
+        FComposition.Authenticate(Request);
       ANext(AContext);
     except
       on E: Exception do
@@ -73,10 +74,10 @@ begin
         end;
     end;
   finally
-    if Scope <> nil then
+    if Request <> nil then
     begin
-      ClearScopeOf(AContext);
-      Scope.Free;
+      ClearRequestOf(AContext);
+      Request.Free;
     end;
   end;
 end;
