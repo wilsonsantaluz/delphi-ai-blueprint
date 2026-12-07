@@ -102,7 +102,8 @@ python scripts/new_screen.py --name Suppliers --dry-run
 
 Generators write deterministic skeletons under `src/generated/` and refuse to
 overwrite existing files. Generated code is a starting point, not a registered
-Delphi project.
+Delphi project, and still uses the legacy flat layout; the target layout is
+[feature structure](architecture/FEATURE-STRUCTURE.md) (ADR-0005).
 
 ## Troubleshooting
 

@@ -41,8 +41,8 @@ so update `scripts/validate.py` to your own prefix in the same commit.
 - Keep UUID external identity and integer optimistic versions; never expose
   Trysil rowids.
 
-Read [architecture rules](standards/architecture-rules.md) and
-[persistence](architecture/persistence.md) before writing SQL.
+Read [architecture rules](../standards/architecture-rules.md) and
+[persistence](../architecture/persistence.md) before writing SQL.
 
 ## 4. Add a module
 
@@ -51,8 +51,11 @@ python scripts/new_module.py --name Suppliers --route suppliers
 python scripts/new_module.py --name Suppliers --route suppliers --dry-run
 ```
 
-The generator refuses to overwrite existing files. Treat the output as a
-checklist: entity, contract, use case, SQL mapping, route handlers, tests, docs.
+The generator refuses to overwrite existing files. It still emits the legacy
+flat layout (migration debt, ADR-0005): place each file according to
+[feature structure](../architecture/FEATURE-STRUCTURE.md) instead of copying the
+output as-is. Treat the output as a checklist: entity, contract, use case, SQL
+mapping, route handlers, tests, docs.
 Then:
 
 1. Add the migration under `database/migrations/` with the next number. Migrations
@@ -76,8 +79,8 @@ Then:
 python scripts/new_screen.py --name Suppliers --dry-run
 ```
 
-Follow [desktop CRUD lifecycle](standards/desktop-crud-lifecycle.md) and
-[design system](standards/desktop-design-system.md): grid in browse mode,
+Follow [desktop CRUD lifecycle](../standards/desktop-crud-lifecycle.md) and
+[design system](../standards/desktop-design-system.md): grid in browse mode,
 editor only in New/Edit, Save returns to the grid, Cancel discards, delete asks
 for confirmation, filters/search/sort/pagination go through the API. The form
 holds no SQL or business rules; put behavior in a screen controller that talks

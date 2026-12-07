@@ -70,7 +70,7 @@ As dependências de código apontam para dentro. Repositórios não fazem commit
 ## Documentação
 
 - [Primeiros passos](docs/getting-started.md), [dependências](docs/dependencies.md), [validação](docs/validation.md)
-- [Visão de arquitetura](docs/architecture/overview.md), [persistência](docs/architecture/persistence.md), [ADRs](docs/adr/README.md)
+- [Visão de arquitetura](docs/architecture/overview.md), [persistência](docs/architecture/persistence.md), [ADRs](docs/architecture/adr/README.md)
 - [Contratos da API](docs/api/contracts.md), [OpenAPI](docs/api/openapi.yaml), [exemplos](docs/api/examples.md)
 - [Ciclo CRUD do desktop](docs/standards/desktop-crud-lifecycle.md), [design system](docs/standards/desktop-design-system.md)
 - [Criar um projeto a partir do blueprint](docs/guides/new-project.md), [fluxo de IA](docs/ai/workflow.md)

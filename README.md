@@ -87,7 +87,7 @@ templates, src/generated         deterministic module/screen generators
 ## Documentation
 
 - [Getting started](docs/getting-started.md), [dependencies](docs/dependencies.md), [validation](docs/validation.md)
-- [Architecture overview](docs/architecture/overview.md), [persistence](docs/architecture/persistence.md), [ADRs](docs/adr/README.md)
+- [Architecture overview](docs/architecture/overview.md), [persistence](docs/architecture/persistence.md), [ADRs](docs/architecture/adr/README.md)
 - [API contracts](docs/api/contracts.md), [OpenAPI](docs/api/openapi.yaml), [examples](docs/api/examples.md)
 - [Desktop CRUD lifecycle](docs/standards/desktop-crud-lifecycle.md), [design system](docs/standards/desktop-design-system.md)
 - [Creating a project from the blueprint](docs/guides/new-project.md), [AI workflow](docs/ai/workflow.md)

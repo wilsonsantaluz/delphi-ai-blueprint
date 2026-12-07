@@ -18,6 +18,8 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 
 - The normative implementation contract is docs/architecture/implementation-contract.md; read the relevant section before implementing a module. Folder names alone never satisfy architecture. Use typed DTOs and services; JSON only in transport/serialization/grid adapters. Follow the reference module, not legacy aggregate units.
 
+- Feature-first rings (ADR-0005, docs/architecture/ARCHITECTURE.md): `src/<ring>/<Feature|Core>/Blueprint.<Ring>.<Feature|Core>.<Role>.pas`. `Core` is generic and never names an entity; a unit outside the registration points references at most one feature; adding a feature edits only registration points. Legacy aggregators (FEATURE-STRUCTURE, *migration debt*) may only shrink and are never templates. Every object has one documented owner (MEMORY-MANAGEMENT).
+
 - One screen per module: TFrame or TForm with its own PAS/DFM pair and dedicated Controller.pas. All fixed visual controls are serialized in DFM; runtime creation is limited to genuinely data-driven content. Main only hosts/navigation. No aggregate Screens or Controllers units.
 - Controllers own UI state, commands and API orchestration; views only bind/render and forward events. No HTTP client in views. Reuse shared DFM base frames only for common layout.
 - Application: one explicit use-case class/unit per business operation (CreateCustomer, UpdateCustomer, ListCustomers, etc.), injected ports, Execute method. No cross-module Administration facade owning business operations. API handlers delegate to use cases; bootstrap wires dependencies.
@@ -50,14 +52,18 @@ Use these instructions in Codex, Claude Code, GitHub Copilot and other agents. *
 
 | Work | Read only |
 |---|---|
-| Domain/use case | docs/architecture/implementation-contract.md (domain/application), docs/use-cases/customers.md |
+| Where code goes / may A use B | skill `delphi-architecture`; docs/architecture/DEPENDENCY-RULES.md |
+| Domain/use case | docs/architecture/implementation-contract.md (domain/application), docs/architecture/FEATURE-STRUCTURE.md, docs/use-cases/customers.md |
 | New endpoint | docs/architecture/implementation-contract.md (transport), docs/api/contracts.md |
-| New VCL CRUD screen | docs/architecture/implementation-contract.md (desktop), docs/standards/desktop-crud-lifecycle.md, docs/standards/desktop-design-system.md |
+| New VCL CRUD screen | skill `delphi-vcl-mvc`; docs/standards/desktop-crud-lifecycle.md, docs/standards/desktop-design-system.md |
+| Ownership/memory | docs/architecture/MEMORY-MANAGEMENT.md |
+| Tests | skill `delphi-testing` |
+| Review | skill `delphi-code-review`; docs/architecture/ANTI-PATTERNS.md |
 | Theme/control | Rhema VCL upstream docs and source relevant to control |
 | Dependency/build | docs/dependencies.md, docs/validation.md |
-| Add module | docs/ai/workflow.md, templates/module/README.md |
+| Add module/feature | skill `delphi-feature-scaffolding`; docs/architecture/FEATURE-STRUCTURE.md |
 | New project from blueprint | docs/guides/new-project.md |
 | Demo/bootstrap/distribution | docs/getting-started.md, docs/validation.md |
-| Architecture decision | docs/adr/README.md |
+| Architecture decision | docs/architecture/adr/README.md |
 
 Prefer small coherent commits and exact evidence over sweeping unverified claims.

@@ -1,9 +1,10 @@
 # Auditoria arquitetural e proposta — organização por funcionalidade
 
-> **Status: PROPOSTA, não normativa.** Nada aqui altera o contrato vigente
-> ([implementation-contract.md](implementation-contract.md)) nem o
-> [AGENTS.md](../../AGENTS.md) até aprovação explícita. Agentes não devem
-> implementar este documento sem autorização.
+> **Status: registro de auditoria (histórico).** As regras resultantes estão em
+> [ADR-0005](adr/0005-feature-first-architecture.md) e em
+> [ARCHITECTURE.md](ARCHITECTURE.md), que prevalecem sobre este texto. As fases
+> de refatoração (§5) exigem autorização do responsável, fase a fase; agentes
+> não devem implementá-las a partir deste documento.
 >
 > Base: branch `feat/complete-demo` em `cafc431` (2026-12-06). Nenhum código-fonte
 > foi alterado para produzir esta auditoria. Medições feitas por leitura de

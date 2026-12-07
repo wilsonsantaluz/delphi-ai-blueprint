@@ -1,6 +1,6 @@
 # Normative implementation contract
 
-Delphi 13; modular monolith; Dext, Trysil, Firebird and Rhema remain adapters. This contract governs implementation, not merely directory names. Existing violations are migration debt, not examples to copy.
+Delphi 13; modular monolith; Dext, Trysil, Firebird and Rhema remain adapters. This contract governs implementation, not merely directory names. Existing violations are migration debt, not examples to copy. Structure, dependency, naming and ownership rules: [ARCHITECTURE](ARCHITECTURE.md) (ADR-0005).
 
 ## Domain and application
 - Each aggregate has its own typed Object Pascal class, identity and behavior; protect invariants through methods. Value objects where meaningful. No ORM/HTTP/JSON/VCL dependency.
@@ -17,7 +17,7 @@ Delphi 13; modular monolith; Dext, Trysil, Firebird and Rhema remain adapters. T
 ## Transport
 - Dext attribute-based controllers per module, constructor DI, typed model binding and IResult. Use native serialization and validation; no custom JSON binder unless a verified gap requires one. Keep Dext attributes in transport contracts/adapters, never domain.
 - Verify Dext serializer round trips for ISO 8601 dates/time zones, nulls, lists, enums, Unicode, malformed JSON, unknown fields and secret exclusion; test pt-BR/en-US locale independence. Define decimal/money precision and explicit wire names.
-- Desktop transport is shared HTTP infrastructure plus typed service interfaces per module. Centralize auth, errors and serialization. No raw JSON in controllers/views; grid JSON conversion belongs to one adapter.
+- Desktop transport is shared HTTP infrastructure plus typed service interfaces per module. Centralize auth, errors and serialization. No raw JSON in controllers/views. Grid JSON conversion uses one **generic** binder in `Desktop.Core.Grid`; each feature supplies its own row mapper. No Core unit names an entity.
 - Preserve HTTP contracts, ETag/If-Match, RBAC and correlation; document any intentional incompatibility. Generate OpenAPI from Dext controller metadata and expose native Swagger UI; verify schemas and security declarations against actual routes.
 
 ## Desktop passive view
