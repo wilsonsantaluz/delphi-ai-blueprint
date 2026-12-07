@@ -105,7 +105,7 @@ goes into the legacy unit, and the commit says so.
 | ~~`Blueprint.Desktop.Main`~~ | `case` tables over screen numbers, palette mapping | **removed** (phase 2): `Desktop.Shell.Main` + `Desktop.Core.Screens` + `Desktop.Modules`; palette → `Settings` |
 | ~~`Blueprint.Desktop.Navigation`~~ | title/icon `case` tables | **removed** (phase 2): data in `TScreenDescriptor` |
 | ~~`tests/delphi/Blueprint.Management.Tests`~~ | one fixture for six features | **removed** (phase 6): `tests/delphi/<Feature>/` + `tests/delphi/Support/Blueprint.Tests.Fakes` |
-| `scripts/new_module.py`, `scripts/new_screen.py` | generate a different layout, no registration, output to `src/generated` | one feature generator for this structure (see the `delphi-feature-scaffolding` skill) |
+| ~~`scripts/new_module.py`, `scripts/new_screen.py`~~ | generate a different layout, no registration | **removed** (phase 6): `scripts/new_feature.py` |
 
 Flat folders (`src/domain`, `src/application`, …) are moved into
 `<Feature>/`/`Core/` together with the split, one feature per commit, with the

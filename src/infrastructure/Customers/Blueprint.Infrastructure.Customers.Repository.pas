@@ -26,44 +26,20 @@ implementation
 uses
   System.Generics.Collections,
   FireDAC.Comp.Client,
-  FireDAC.Stan.Param,
-  Trysil.Types,
-  Trysil.Attributes;
-
-type
-  [TTable('CUSTOMERS')]
-  [TSequence('SEQ_CUSTOMERS')]
-  // FRowId is only referenced through the Trysil attributes: it maps the
-  // technical primary key, which must never be exposed outside persistence.
-  {$HINTS OFF}
-  TCustomerRow = class
-  private
-    [TPrimaryKey] [TColumn('ROWID')]
-    FRowId: TTPrimaryKey;
-    [TColumn('ID')]
-    FId: string;
-    [TColumn('NAME')]
-    FName: string;
-    [TColumn('EMAIL')]
-    FEmail: string;
-    [TColumn('VERSION')]
-    FVersion: Integer;
-  end;
-  {$HINTS ON}
+  FireDAC.Stan.Param;
 
 function TCustomerRepository.FindById(const AId: string): TCustomer;
-var Q: TFDQuery; Row: TCustomerRow;
+var Q: TFDQuery;
 begin
   Result := nil;
-  Q := Query('SELECT ROWID FROM CUSTOMERS WHERE ID = :id');
+  Q := Query('SELECT ID, NAME, EMAIL, VERSION FROM CUSTOMERS WHERE ID = :id');
   try
     Q.ParamByName('id').AsString := AId;
     Q.Open;
     if Q.Eof then Exit;
-    // Context owns Row; the application receives an independent domain object.
-    Row := FSession.OrmContext.Get<TCustomerRow>(Q.FieldByName('ROWID').AsInteger);
-    FSession.OrmContext.Refresh<TCustomerRow>(Row);
-    Result := TCustomer.Create(Row.FId, Row.FName, Row.FEmail, Row.FVersion);
+    Result := TCustomer.Create(Q.FieldByName('ID').AsString,
+      Q.FieldByName('NAME').AsString, Q.FieldByName('EMAIL').AsString,
+      Q.FieldByName('VERSION').AsInteger);
   finally Q.Free end;
 end;
 

@@ -25,10 +25,11 @@ Structure and checklist: `docs/architecture/FEATURE-STRUCTURE.md`. Names:
    (audit §5, phases 1–4) and needs the owner's authorization. Do not
    improvise a Core type inside the feature, and do not add the feature to a
    legacy aggregator without the owner's decision.
-3. **Generators.** `scripts/new_module.py` and `scripts/new_screen.py` still
-   emit the legacy layout into `src/generated/` (FEATURE-STRUCTURE, migration
-   debt). Do not use their output as-is. When `scripts/new_feature.py` exists,
-   use it with `--dry-run` first; it must never overwrite files.
+3. **Generator.** For a CRUD feature, start with `python scripts/new_feature.py --name Supplier --plural Suppliers --dry-run`,
+   then without `--dry-run`. It copies the Customers slice (fields name and
+   e-mail) with migration, tests and registrations, and refuses an existing
+   feature. Then adapt fields, captions and rules; the steps below are the
+   checklist for that review.
 
 ## 1. Plan the slice
 

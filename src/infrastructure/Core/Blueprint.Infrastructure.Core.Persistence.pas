@@ -7,7 +7,6 @@ uses
   System.Classes,
   Data.DB,
   FireDAC.Comp.Client,
-  Trysil.Context,
   Trysil.Data.FireDAC.FirebirdSQL,
   Blueprint.Domain.Core.Persistence,
   Blueprint.Domain.Core.Audit;
@@ -26,9 +25,8 @@ type
   // What a repository may ask of the request-owned persistence.
   IDbSession = interface
     ['{7C1E4B92-5D3A-4F68-9A21-6E0B8C4D2F57}']
-    // Both require an application-owned transaction. The caller frees the query.
+    // Requires an application-owned transaction. The caller frees the query.
     function NewQuery(const ASql: string): TFDQuery;
-    function OrmContext: TTContext;
     function NewId: string;
     function CorrelationId: string;
   end;
@@ -39,14 +37,12 @@ type
     FConnectionName, FActorId, FCorrelationId: string;
     FThread: TThreadID;
     FConnection: TBlueprintConnection;
-    FContext: TTContext;
     procedure CheckThread;
     procedure EnsureOpen;
     procedure RequireTransaction;
   public
     constructor Create(const AConnectionName, AActorId, ACorrelationId: string);
     function NewQuery(const ASql: string): TFDQuery;
-    function OrmContext: TTContext;
     function CorrelationId: string;
     procedure SetActor(const AActorId: string);
     destructor Destroy; override;
@@ -121,15 +117,7 @@ procedure TRequestPersistence.EnsureOpen;
 begin
   CheckThread;
   if FConnection = nil then
-  begin
     FConnection := TBlueprintConnection.Create(FConnectionName);
-    try
-      FContext := TTContext.Create(FConnection);
-    except
-      FreeAndNil(FConnection);
-      raise;
-    end;
-  end;
 end;
 
 procedure TRequestPersistence.RequireTransaction;
@@ -172,13 +160,9 @@ begin
     Rollback;
   finally
     try
-      FContext.Free;
+      FConnection.Free;
     finally
-      try
-        FConnection.Free;
-      finally
-        inherited;
-      end;
+      inherited;
     end;
   end;
 end;
@@ -188,12 +172,6 @@ var G: TGUID;
 begin
   CreateGUID(G);
   Result := LowerCase(Copy(GUIDToString(G), 2, 36));
-end;
-
-function TRequestPersistence.OrmContext: TTContext;
-begin
-  RequireTransaction;
-  Result := FContext;
 end;
 
 function TRequestPersistence.CorrelationId: string;

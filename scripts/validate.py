@@ -37,7 +37,7 @@ def static() -> None:
     cmd(sys.executable, str(SCRIPTS / "check_dfm.py"))
     cmd(sys.executable, str(SCRIPTS / "sync_project_units.py"), "--check")
     cmd(sys.executable, str(SCRIPTS / "check_icons.py"))
-    cmd(sys.executable, str(SCRIPTS / "new_module.py"), "--name", "StaticExample", "--route", "static-example", "--dry-run")
+    cmd(sys.executable, str(SCRIPTS / "new_feature.py"), "--name", "StaticExample", "--plural", "StaticExamples", "--dry-run")
     print("FAST PASS: source, boundaries and generator; no compiler invoked.", flush=True)
 
 def require(name: str, env: str) -> Path:

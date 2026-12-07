@@ -40,7 +40,8 @@ controller has to call back into the view.
   `Tag`.
 - No `TabOrder` on the root object; only properties published by the pinned
   Rhema VCL release or the VCL (`python scripts/check_dfm.py`).
-- Edit templates in `templates/screens/` first, then the screen DFMs.
+- Customers is the reference screen `scripts/new_feature.py` copies; fix
+  structural defects there first.
 - Rhema components and icons only; no `TActionList` business logic.
 
 ## Ownership checklist

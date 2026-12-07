@@ -44,49 +44,26 @@ so update `scripts/validate.py` to your own prefix in the same commit.
 Read [architecture rules](../standards/architecture-rules.md) and
 [persistence](../architecture/persistence.md) before writing SQL.
 
-## 4. Add a module
+## 4. Add a feature
 
 ```powershell
-python scripts/new_module.py --name Suppliers --route suppliers
-python scripts/new_module.py --name Suppliers --route suppliers --dry-run
+python scripts/new_feature.py --name Supplier --plural Suppliers --dry-run
+python scripts/new_feature.py --name Supplier --plural Suppliers
 ```
 
-The generator refuses to overwrite existing files. It still emits the legacy
-flat layout (migration debt, ADR-0005): place each file according to
-[feature structure](../architecture/FEATURE-STRUCTURE.md) instead of copying the
-output as-is. Treat the output as a checklist: entity, contract, use case, SQL
-mapping, route handlers, tests, docs.
-Then:
+The copy of the Customers slice covers domain, application, infrastructure,
+API, desktop screen, migration, tests, permissions and menu button. Then:
 
-1. Add the migration under `database/migrations/` with the next number. Migrations
-   are checksummed and must not contain `COMMIT`/`ROLLBACK`/`CONNECT` control
-   statements.
-2. Add `src/api/<Feature>/Blueprint.Api.<Feature>.{Contracts,Module,Controller}.pas`:
-   the module composes each use case from `TApiRequestContext`, and each
-   controller action obtains one use case from it and frees it in
-   `try/finally`. Run `python scripts/sync_project_units.py`; Dext discovers
-   the controller by RTTI.
-3. Whitelist sortable/searchable columns in the infrastructure page query; map
-   API field names to columns explicitly.
-4. Add permissions to `PermissionNames` only when they are genuinely
-   independent; otherwise reuse existing ones.
-5. Add DUnitX tests for validation, authorization denial, stale versions and
-   rollback.
-6. Update `docs/api/contracts.md`, `docs/api/openapi.yaml` and the use-case
+1. Adapt fields, validations, SQL and captions, including the new migration.
+2. Update `docs/api/contracts.md`, `docs/api/openapi.yaml` and the use-case
    document.
+3. Build and test (`scripts/build.ps1 -Target All`).
 
-## 5. Add a screen
-
-```powershell
-python scripts/new_screen.py --name Suppliers --dry-run
-```
+## 5. Review the screen
 
 Follow [desktop CRUD lifecycle](../standards/desktop-crud-lifecycle.md) and
-[design system](../standards/desktop-design-system.md): grid in browse mode,
-editor only in New/Edit, Save returns to the grid, Cancel discards, delete asks
-for confirmation, filters/search/sort/pagination go through the API. The form
-holds no SQL or business rules; put behavior in a screen controller that talks
-to `Blueprint.Desktop.Api.pas`. Use only Rhema VCL controls and icon names.
+[design system](../standards/desktop-design-system.md). Check the shell layout
+and the new screen in the IDE.
 
 ## 6. Prepare the real database
 

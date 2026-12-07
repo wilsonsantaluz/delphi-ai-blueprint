@@ -17,6 +17,36 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 6 (part 2) — feature generator, ADR-0006 (2026-12-07)
+
+`scripts/new_feature.py` copies the Customers slice; the old generators and
+`templates/` were removed. The checker now treats any unknown segment as a
+feature (before, rules did not see features missing from its alias table).
+ADR-0006: Trysil provides the connection only; the Customer row mapping was
+removed.
+
+Generated sample (`Supplier`/`Suppliers`, temporary git worktree, discarded):
+
+| Command | Result |
+|---|---|
+| `python scripts/validate.py fast` | **FAST PASS**; architecture findings: none. |
+| `scripts/build.ps1 -Target All` | compiled; only the upstream Rhema hint. |
+| `scripts/build.ps1 -Target CoreTests -Run` | **51 found, 51 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **24 found, 24 passed, 0 leaked**. |
+| `scripts/migrate-test-db.ps1 -Create` | migrations 001–004 applied. |
+
+Not verified for the sample: live HTTP calls to the generated routes, the
+generated repository SQL at run time, and the visual layout.
+
+Repository after the Trysil mapping removal (2026-12-07):
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Workhema-vcl` | compiled; only the upstream Rhema hint. |
+| `-Run` CoreTests / ApiTests / DesktopTests / PersistenceTests (fresh database) | **38 / 7 / 23 / 6 passed, 0 leaked**. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**; architecture findings: none. |
+
 ## Refactor phase 6 (part 1) — per-feature tests, blocking rules (2026-12-07)
 
 Checker rules R1–R5, R7, R8, R11 and R12 are now `enforce` (R9 and R10 stay

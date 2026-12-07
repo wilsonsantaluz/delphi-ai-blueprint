@@ -93,17 +93,16 @@ missing; they never silently pass.
 See [API contracts](api/contracts.md), the [OpenAPI document](api/openapi.yaml)
 and [usage examples](api/examples.md).
 
-## Module and screen generators
+## Feature generator
 
 ```powershell
-python scripts/new_module.py --name Suppliers --route suppliers --dry-run
-python scripts/new_screen.py --name Suppliers --dry-run
+python scripts/new_feature.py --name Supplier --plural Suppliers --dry-run
+python scripts/new_feature.py --name Supplier --plural Suppliers
 ```
 
-Generators write deterministic skeletons under `src/generated/` and refuse to
-overwrite existing files. Generated code is a starting point, not a registered
-Delphi project, and still uses the legacy flat layout; the target layout is
-[feature structure](architecture/FEATURE-STRUCTURE.md) (ADR-0005).
+It creates a complete CRUD feature by copying the Customers slice, adds the
+next migration and edits the registration points. It refuses an existing
+feature. Adapt the fields afterwards and build.
 
 ## Troubleshooting
 

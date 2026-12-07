@@ -138,7 +138,7 @@ def feature_of(name: str) -> str | None:
     seg = parts[2]
     if seg in cfg.CORE_SEGMENTS:
         return None
-    return cfg.FEATURE_ALIASES.get(seg)
+    return cfg.FEATURE_ALIASES.get(seg, seg)
 
 
 def is_core(name: str) -> bool:
