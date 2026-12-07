@@ -25,8 +25,10 @@ type
 implementation
 
 uses
-  Blueprint.Domain.Management,
-  Blueprint.Application.Observability.Types,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Application.Audit.Types,
+  Blueprint.Application.Logs.Types,
+  Blueprint.Application.Dashboard.Types,
   Blueprint.Api.Contracts,
   Blueprint.Api.Transport,
   Blueprint.Api.Scope;

@@ -27,7 +27,8 @@ implementation
 
 uses
   System.JSON,
-  Blueprint.Domain.Management,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Domain.Users.Account,
   Blueprint.Application.Users.Types,
   Blueprint.Api.Contracts,
   Blueprint.Api.Transport,
@@ -48,7 +49,7 @@ function TUsersController.Post(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TCreateUserInput;
-  Outcome: TAccountDto;
+  Outcome: TAccount;
 begin
   Body := ParseBody(AContext);
   try
@@ -70,7 +71,7 @@ function TUsersController.Put(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TUpdateUserInput;
-  Outcome: TAccountDto;
+  Outcome: TAccount;
 begin
   Input.ExpectedVersion := IfMatchVersion(AContext);
   Input.Id := RouteId(AContext);

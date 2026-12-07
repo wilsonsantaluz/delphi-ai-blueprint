@@ -12,7 +12,7 @@ uses
   System.JSON,
   System.Classes,
   Dext.Web.Interfaces,
-  Blueprint.Domain.Management;
+  Blueprint.Domain.Core.Paging;
 
 type
   EMalformedJson = class(Exception);
@@ -57,7 +57,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  Blueprint.Domain.Errors,
+  Blueprint.Domain.Core.Errors,
   Dext.Collections.Dict;
 
 const

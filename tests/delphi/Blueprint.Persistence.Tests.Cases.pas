@@ -1,7 +1,12 @@
-﻿unit Blueprint.Persistence.Tests.Cases;
+unit Blueprint.Persistence.Tests.Cases;
 interface
-uses System.SysUtils, System.Classes, DUnitX.TestFramework, Blueprint.Domain.Ports,
-  Blueprint.Domain.Entities.Customer, Blueprint.Infrastructure.Persistence;
+uses
+  System.SysUtils,
+  System.Classes,
+  DUnitX.TestFramework,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Customers.Customer,
+  Blueprint.Infrastructure.Persistence;
 type
   [TestFixture]
   TPersistenceTests = class
@@ -30,7 +35,7 @@ begin
   C := TCustomer.Create(S.NewId, 'Warm-up', '');
   try
     S.BeginTransaction;
-    S.Add(C); S.Append('customers.created', C.Id);
+    S.Add(C); S.Append('customers.created', 'customers', C.Id);
     Loaded := S.FindById(C.Id);
     try S.UpdateIfVersion(Loaded, 1) finally Loaded.Free end;
     S.DeleteIfVersion(C.Id, 2);
@@ -47,7 +52,7 @@ begin
   S := Scope; Keep := S; Id := S.NewId;
   C := TCustomer.Create(Id, 'O''Brien :id', '');
   try
-    S.BeginTransaction; S.Add(C); S.Append('customers.created', Id); S.Commit;
+    S.BeginTransaction; S.Add(C); S.Append('customers.created', 'customers', Id); S.Commit;
     S.BeginTransaction;
     Loaded := S.FindById(Id);
     try
@@ -105,7 +110,7 @@ begin
   C := TCustomer.Create(S.NewId, 'Audit rollback', '');
   try
     S.BeginTransaction; S.Add(C);
-    Assert.WillRaise(procedure begin S.Append('customers.created', C.Id) end, EInvalidOpException);
+    Assert.WillRaise(procedure begin S.Append('customers.created', 'customers', C.Id) end, EInvalidOpException);
     S.Rollback; S.BeginTransaction; Loaded := S.FindById(C.Id);
     try Assert.IsNull(Loaded) finally Loaded.Free end;
     S.Rollback;

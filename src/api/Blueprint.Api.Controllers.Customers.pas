@@ -29,7 +29,7 @@ implementation
 
 uses
   System.JSON,
-  Blueprint.Domain.Management,
+  Blueprint.Domain.Core.Paging,
   Blueprint.Application.Customers.Types,
   Blueprint.Api.Contracts,
   Blueprint.Api.Transport,

@@ -1,7 +1,22 @@
-﻿unit Blueprint.Infrastructure.Management;
+unit Blueprint.Infrastructure.Management;
 interface
-uses System.SysUtils, FireDAC.Comp.Client, Blueprint.Domain.Management,
-  Blueprint.Domain.Ports, Blueprint.Infrastructure.Persistence;
+uses
+  System.SysUtils,
+  FireDAC.Comp.Client,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Core.Identity,
+  Blueprint.Domain.Customers.Repository,
+  Blueprint.Domain.Users.Account,
+  Blueprint.Domain.Users.Repository,
+  Blueprint.Domain.Roles.Role,
+  Blueprint.Domain.Roles.Repository,
+  Blueprint.Domain.Identity.Sessions,
+  Blueprint.Domain.Audit.Events,
+  Blueprint.Domain.Logs.SystemLog,
+  Blueprint.Domain.Dashboard.Counts,
+  Blueprint.Domain.Preferences.Repository,
+  Blueprint.Infrastructure.Persistence;
 type
   TScopedRepository = class(TInterfacedObject)
   protected
@@ -18,56 +33,61 @@ type
   end;
   TAccountRepository = class(TScopedRepository, IAccountRepository)
   private
-    function ReadAccount(Q: TFDQuery): TAccountDto;
-    procedure SaveRoles(const Value: TAccountDto);
+    function ReadAccount(Q: TFDQuery): TAccount;
+    procedure SaveRoles(const Value: TAccount);
   public
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TAccountDto>;
-    function Find(const Id: string; out Value: TAccountDto): Boolean;
-    function Credentials(const Login: string; out Account: TAccountDto; out Hash: string): Boolean;
-    procedure Insert(const Value: TAccountDto; const Hash: string);
-    function Update(const Value: TAccountDto; const Hash: string; Expected: Integer): Boolean;
-    function Delete(const Id: string; Expected: Integer): Boolean;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TAccount>;
+    function Find(const Id: string; out Value: TAccount): Boolean;
+    function Credentials(const Login: string; out Account: TAccount; out Hash: string): Boolean;
+    procedure Insert(const Value: TAccount; const Hash: string);
+    function Update(const Value: TAccount; const Hash: string; const Expected: Integer): Boolean;
+    function Delete(const Id: string; const Expected: Integer): Boolean;
     function Count: Integer;
     function Permissions(const UserId: string): TArray<string>;
   end;
   TRoleRepository = class(TScopedRepository, IRoleRepository)
   private
-    function ReadRole(Q: TFDQuery): TRoleDto;
-    procedure SavePermissions(const Value: TRoleDto);
+    function ReadRole(Q: TFDQuery): TRole;
+    procedure SavePermissions(const Value: TRole);
   public
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TRoleDto>;
-    function Find(const Id: string; out Value: TRoleDto): Boolean;
-    procedure Insert(const Value: TRoleDto);
-    function Update(const Value: TRoleDto; Expected: Integer): Boolean;
-    function Delete(const Id: string; Expected: Integer): Boolean;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TRole>;
+    function Find(const Id: string; out Value: TRole): Boolean;
+    procedure Insert(const Value: TRole);
+    function Update(const Value: TRole; const Expected: Integer): Boolean;
+    function Delete(const Id: string; const Expected: Integer): Boolean;
   end;
   TSessionRepository = class(TScopedRepository, ISessionRepository)
   public
-    procedure Insert(const TokenHash, UserId: string; ExpiresAt: TDateTime);
-    function Find(const TokenHash: string; NowUtc: TDateTime; out Identity: TIdentity): Boolean;
+    procedure Insert(const TokenHash, UserId: string; const ExpiresAt: TDateTime);
+    function Find(const TokenHash: string; const NowUtc: TDateTime; out Identity: TIdentity): Boolean;
     procedure Revoke(const TokenHash: string);
     procedure RevokeUser(const UserId: string);
   end;
   TCustomerQueries = class(TScopedRepository, ICustomerQueries)
   public
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerDto>;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerSummary>;
   end;
-  TObservabilityRepository = class(TScopedRepository, IObservabilityRepository)
+  TAuditEventQueries = class(TScopedRepository, IAuditEventQueries)
   public
-    procedure Audit(const Action, EntityType, EntityId: string);
-    procedure Log(const Level, EventName, MessageText: string);
-    function AuditList(const Q: TPageQuery; out Total: Integer): TArray<TEventDto>;
-    function LogList(const Q: TPageQuery; out Total: Integer): TArray<TLogDto>;
-    function Dashboard: TDashboardDto;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TAuditEvent>;
+  end;
+  TSystemLogRepository = class(TScopedRepository, ISystemLogRepository)
+  public
+    procedure Write(const Level, EventName, MessageText: string);
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TSystemLog>;
+  end;
+  TDashboardQueries = class(TScopedRepository, IDashboardQueries)
+  public
+    function Counts: TDashboardCounts;
   end;
   TUserPreferencesRepository = class(TScopedRepository, IUserPreferencesRepository)
   public
-    function Get(const UserId: string; out Value: TPreferencesDto): Boolean;
-    procedure Save(const UserId: string; const Value: TPreferencesDto);
+    function Get(const UserId: string; out Value: TUserPreferences): Boolean;
+    procedure Save(const UserId: string; const Value: TUserPreferences);
   end;
 implementation
 uses System.Generics.Collections, System.DateUtils, FireDAC.Stan.Param,
-  Blueprint.Domain.Errors;
+  Blueprint.Domain.Core.Errors;
 constructor TScopedRepository.Create(Scope: TRequestPersistence);
 begin inherited Create; FScope := Scope; FKeep := Scope end;
 function TScopedRepository.Query(const Sql: string): TFDQuery;
@@ -137,23 +157,23 @@ end;
 procedure TScopedRepository.ExecuteId(const Sql, Id: string);
 var Q: TFDQuery;
 begin Q := Query(Sql); try Q.ParamByName('id').AsString := Id; Q.ExecSQL finally Q.Free end end;
-function TAccountRepository.ReadAccount(Q: TFDQuery): TAccountDto;
+function TAccountRepository.ReadAccount(Q: TFDQuery): TAccount;
 begin
   Result.Id := Q.FieldByName('ID').AsString; Result.Login := Q.FieldByName('LOGIN').AsString;
   Result.DisplayName := Q.FieldByName('DISPLAY_NAME').AsString;
   Result.Active := Q.FieldByName('ACTIVE').AsInteger = 1; Result.Version := Q.FieldByName('VERSION').AsInteger;
   Result.RoleIds := Strings('SELECT ROLE_ID FROM USER_ROLE_LINKS WHERE USER_ID = :id ORDER BY ROLE_ID', Result.Id);
 end;
-function TAccountRepository.List(const Q: TPageQuery; out Total: Integer): TArray<TAccountDto>;
-var Data: TFDQuery; Items: TList<TAccountDto>;
+function TAccountRepository.List(const Q: TPageQuery; out Total: Integer): TArray<TAccount>;
+var Data: TFDQuery; Items: TList<TAccount>;
 begin
   Data := Page('USER_ACCOUNTS', 'DISPLAY_NAME', 'ID',
     ['LOGIN', 'DISPLAY_NAME', 'ACTIVE', 'VERSION'], Q, Total);
-  Items := TList<TAccountDto>.Create;
+  Items := TList<TAccount>.Create;
   try while not Data.Eof do begin Items.Add(ReadAccount(Data)); Data.Next end; Result := Items.ToArray
   finally Items.Free; Data.Free end;
 end;
-function TAccountRepository.Find(const Id: string; out Value: TAccountDto): Boolean;
+function TAccountRepository.Find(const Id: string; out Value: TAccount): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('SELECT * FROM USER_ACCOUNTS WHERE ID = :id');
@@ -161,7 +181,7 @@ begin
     if Result then Value := ReadAccount(Q)
   finally Q.Free end;
 end;
-function TAccountRepository.Credentials(const Login: string; out Account: TAccountDto; out Hash: string): Boolean;
+function TAccountRepository.Credentials(const Login: string; out Account: TAccount; out Hash: string): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('SELECT * FROM USER_ACCOUNTS WHERE UPPER(LOGIN) = UPPER(:login)');
@@ -169,7 +189,7 @@ begin
     if Result then begin Account := ReadAccount(Q); Hash := Q.FieldByName('PASSWORD_HASH').AsString end
   finally Q.Free end;
 end;
-procedure TAccountRepository.SaveRoles(const Value: TAccountDto);
+procedure TAccountRepository.SaveRoles(const Value: TAccount);
 var Q: TFDQuery; Id: string;
 begin
   ExecuteId('DELETE FROM USER_ROLE_LINKS WHERE USER_ID = :id', Value.Id);
@@ -177,7 +197,7 @@ begin
   try for Id in Value.RoleIds do begin Q.ParamByName('id').AsString := Value.Id; Q.ParamByName('role').AsString := Id; Q.ExecSQL end
   finally Q.Free end;
 end;
-procedure TAccountRepository.Insert(const Value: TAccountDto; const Hash: string);
+procedure TAccountRepository.Insert(const Value: TAccount; const Hash: string);
 var Q: TFDQuery;
 begin
   Q := Query('INSERT INTO USER_ACCOUNTS (ID, LOGIN, DISPLAY_NAME, PASSWORD_HASH, ACTIVE, VERSION) VALUES (:id, :login, :name, :hash, :active, 1)');
@@ -188,7 +208,7 @@ begin
     SaveRoles(Value);
   finally Q.Free end;
 end;
-function TAccountRepository.Update(const Value: TAccountDto; const Hash: string; Expected: Integer): Boolean;
+function TAccountRepository.Update(const Value: TAccount; const Hash: string; const Expected: Integer): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('UPDATE USER_ACCOUNTS SET LOGIN = :login, DISPLAY_NAME = :name, ACTIVE = :active, PASSWORD_HASH = COALESCE(NULLIF(:hash, ''''), PASSWORD_HASH), VERSION = VERSION + 1 WHERE ID = :id AND VERSION = :version');
@@ -199,8 +219,8 @@ begin
     Q.ExecSQL; Result := Q.RowsAffected = 1; if Result then SaveRoles(Value);
   finally Q.Free end;
 end;
-function TAccountRepository.Delete(const Id: string; Expected: Integer): Boolean;
-var Q: TFDQuery; Value: TAccountDto;
+function TAccountRepository.Delete(const Id: string; const Expected: Integer): Boolean;
+var Q: TFDQuery; Value: TAccount;
 begin
   Result := Find(Id, Value) and (Value.Version = Expected); if not Result then Exit;
   // Child removals remain inside the application's transaction and roll back on a race.
@@ -215,29 +235,29 @@ var Q: TFDQuery;
 begin Q := Query('SELECT COUNT(*) AS N FROM USER_ACCOUNTS'); try Q.Open; Result := Q.FieldByName('N').AsInteger finally Q.Free end end;
 function TAccountRepository.Permissions(const UserId: string): TArray<string>;
 begin Result := Strings('SELECT DISTINCT P.PERMISSION_CODE FROM ROLE_PERMISSIONS P JOIN USER_ROLE_LINKS L ON L.ROLE_ID = P.ROLE_ID WHERE L.USER_ID = :id ORDER BY P.PERMISSION_CODE', UserId) end;
-function TRoleRepository.ReadRole(Q: TFDQuery): TRoleDto;
+function TRoleRepository.ReadRole(Q: TFDQuery): TRole;
 begin
   Result.Id := Q.FieldByName('ID').AsString; Result.Code := Q.FieldByName('CODE').AsString;
   Result.DisplayName := Q.FieldByName('DISPLAY_NAME').AsString; Result.Version := Q.FieldByName('VERSION').AsInteger;
   Result.Permissions := Strings('SELECT PERMISSION_CODE FROM ROLE_PERMISSIONS WHERE ROLE_ID = :id ORDER BY PERMISSION_CODE', Result.Id);
 end;
-function TRoleRepository.List(const Q: TPageQuery; out Total: Integer): TArray<TRoleDto>;
-var Data: TFDQuery; Items: TList<TRoleDto>;
+function TRoleRepository.List(const Q: TPageQuery; out Total: Integer): TArray<TRole>;
+var Data: TFDQuery; Items: TList<TRole>;
 begin
   Data := Page('ROLE_DEFINITIONS', 'DISPLAY_NAME', 'ID',
     ['CODE', 'DISPLAY_NAME', 'VERSION'], Q, Total);
-  Items := TList<TRoleDto>.Create;
+  Items := TList<TRole>.Create;
   try while not Data.Eof do begin Items.Add(ReadRole(Data)); Data.Next end; Result := Items.ToArray
   finally Items.Free; Data.Free end;
 end;
-function TRoleRepository.Find(const Id: string; out Value: TRoleDto): Boolean;
+function TRoleRepository.Find(const Id: string; out Value: TRole): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('SELECT * FROM ROLE_DEFINITIONS WHERE ID = :id');
   try Q.ParamByName('id').AsString := Id; Q.Open; Result := not Q.Eof; if Result then Value := ReadRole(Q)
   finally Q.Free end;
 end;
-procedure TRoleRepository.SavePermissions(const Value: TRoleDto);
+procedure TRoleRepository.SavePermissions(const Value: TRole);
 var Q: TFDQuery; P: string;
 begin
   ExecuteId('DELETE FROM ROLE_PERMISSIONS WHERE ROLE_ID = :id', Value.Id);
@@ -245,7 +265,7 @@ begin
   try for P in Value.Permissions do begin Q.ParamByName('id').AsString := Value.Id; Q.ParamByName('permission').AsString := P; Q.ExecSQL end
   finally Q.Free end;
 end;
-procedure TRoleRepository.Insert(const Value: TRoleDto);
+procedure TRoleRepository.Insert(const Value: TRole);
 var Q: TFDQuery;
 begin
   Q := Query('INSERT INTO ROLE_DEFINITIONS (ID, CODE, DISPLAY_NAME, VERSION) VALUES (:id, :code, :name, 1)');
@@ -253,7 +273,7 @@ begin
     Q.ParamByName('name').AsString := Value.DisplayName; Q.ExecSQL; SavePermissions(Value)
   finally Q.Free end;
 end;
-function TRoleRepository.Update(const Value: TRoleDto; Expected: Integer): Boolean;
+function TRoleRepository.Update(const Value: TRole; const Expected: Integer): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('UPDATE ROLE_DEFINITIONS SET CODE = :code, DISPLAY_NAME = :name, VERSION = VERSION + 1 WHERE ID = :id AND VERSION = :version');
@@ -262,8 +282,8 @@ begin
     Q.ExecSQL; Result := Q.RowsAffected = 1; if Result then SavePermissions(Value)
   finally Q.Free end;
 end;
-function TRoleRepository.Delete(const Id: string; Expected: Integer): Boolean;
-var Q: TFDQuery; Value: TRoleDto;
+function TRoleRepository.Delete(const Id: string; const Expected: Integer): Boolean;
+var Q: TFDQuery; Value: TRole;
 begin
   Result := Find(Id, Value) and (Value.Version = Expected); if not Result then Exit;
   // Assigned roles are protected by the FK; failure rolls back permission removal.
@@ -272,7 +292,7 @@ begin
   try Q.ParamByName('id').AsString := Id; Q.ParamByName('version').AsInteger := Expected; Q.ExecSQL; Result := Q.RowsAffected = 1
   finally Q.Free end;
 end;
-procedure TSessionRepository.Insert(const TokenHash, UserId: string; ExpiresAt: TDateTime);
+procedure TSessionRepository.Insert(const TokenHash, UserId: string; const ExpiresAt: TDateTime);
 var Q: TFDQuery;
 begin
   Q := Query('INSERT INTO AUTH_SESSIONS (TOKEN_HASH, USER_ID, EXPIRES_AT) VALUES (:hash, :user, :expires)');
@@ -280,7 +300,7 @@ begin
     Q.ParamByName('expires').AsDateTime := ExpiresAt; Q.ExecSQL
   finally Q.Free end;
 end;
-function TSessionRepository.Find(const TokenHash: string; NowUtc: TDateTime; out Identity: TIdentity): Boolean;
+function TSessionRepository.Find(const TokenHash: string; const NowUtc: TDateTime; out Identity: TIdentity): Boolean;
 var Q: TFDQuery;
 begin
   Q := Query('SELECT U.ID, U.DISPLAY_NAME FROM AUTH_SESSIONS S JOIN USER_ACCOUNTS U ON U.ID = S.USER_ID WHERE S.TOKEN_HASH = :hash AND S.REVOKED = 0 AND S.EXPIRES_AT > :now AND U.ACTIVE = 1');
@@ -296,12 +316,12 @@ procedure TSessionRepository.Revoke(const TokenHash: string);
 begin ExecuteId('UPDATE AUTH_SESSIONS SET REVOKED = 1 WHERE TOKEN_HASH = :id', TokenHash) end;
 procedure TSessionRepository.RevokeUser(const UserId: string);
 begin ExecuteId('UPDATE AUTH_SESSIONS SET REVOKED = 1 WHERE USER_ID = :id', UserId) end;
-function TCustomerQueries.List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerDto>;
-var Data: TFDQuery; Items: TList<TCustomerDto>; Item: TCustomerDto;
+function TCustomerQueries.List(const Q: TPageQuery; out Total: Integer): TArray<TCustomerSummary>;
+var Data: TFDQuery; Items: TList<TCustomerSummary>; Item: TCustomerSummary;
 begin
   Data := Page('CUSTOMERS', 'NAME', 'ID',
     ['NAME', 'EMAIL', 'VERSION'], Q, Total);
-  Items := TList<TCustomerDto>.Create;
+  Items := TList<TCustomerSummary>.Create;
   try while not Data.Eof do begin
     Item.Id := Data.FieldByName('ID').AsString; Item.Name := Data.FieldByName('NAME').AsString;
     Item.Email := Data.FieldByName('EMAIL').AsString; Item.Version := Data.FieldByName('VERSION').AsInteger;
@@ -309,9 +329,7 @@ begin
   end; Result := Items.ToArray
   finally Items.Free; Data.Free end;
 end;
-procedure TObservabilityRepository.Audit(const Action, EntityType, EntityId: string);
-begin FScope.WriteAudit(Action, EntityType, EntityId) end;
-procedure TObservabilityRepository.Log(const Level, EventName, MessageText: string);
+procedure TSystemLogRepository.Write(const Level, EventName, MessageText: string);
 var Q: TFDQuery;
 begin
   Q := Query('INSERT INTO SYSTEM_LOGS (EVENT_ID, LEVEL_CODE, EVENT_NAME, MESSAGE_TEXT, CORRELATION_ID) VALUES (:id, :level, :event, :message, :correlation)');
@@ -320,13 +338,13 @@ begin
     Q.ParamByName('correlation').AsString := FScope.CorrelationId; Q.ExecSQL
   finally Q.Free end;
 end;
-function TObservabilityRepository.AuditList(const Q: TPageQuery; out Total: Integer): TArray<TEventDto>;
-var Data: TFDQuery; Items: TList<TEventDto>; Item: TEventDto;
+function TAuditEventQueries.List(const Q: TPageQuery; out Total: Integer): TArray<TAuditEvent>;
+var Data: TFDQuery; Items: TList<TAuditEvent>; Item: TAuditEvent;
 begin
   Data := Page('AUDIT_EVENTS', 'ACTION_CODE', 'EVENT_ID',
     ['ACTION=ACTION_CODE', 'ACTOR_ID', 'ENTITY_TYPE', 'CORRELATION_ID',
      'OCCURRED_AT'], Q, Total);
-  Items := TList<TEventDto>.Create;
+  Items := TList<TAuditEvent>.Create;
   try while not Data.Eof do begin
     Item.Id := Data.FieldByName('EVENT_ID').AsString; Item.ActorId := Data.FieldByName('ACTOR_ID').AsString;
     Item.Action := Data.FieldByName('ACTION_CODE').AsString; Item.EntityType := Data.FieldByName('ENTITY_TYPE').AsString;
@@ -336,13 +354,13 @@ begin
   end; Result := Items.ToArray
   finally Items.Free; Data.Free end;
 end;
-function TObservabilityRepository.LogList(const Q: TPageQuery; out Total: Integer): TArray<TLogDto>;
-var Data: TFDQuery; Items: TList<TLogDto>; Item: TLogDto;
+function TSystemLogRepository.List(const Q: TPageQuery; out Total: Integer): TArray<TSystemLog>;
+var Data: TFDQuery; Items: TList<TSystemLog>; Item: TSystemLog;
 begin
   Data := Page('SYSTEM_LOGS', 'EVENT_NAME', 'EVENT_ID',
     ['LEVEL=LEVEL_CODE', 'EVENT_NAME', 'MESSAGE=MESSAGE_TEXT',
      'CORRELATION_ID', 'OCCURRED_AT'], Q, Total);
-  Items := TList<TLogDto>.Create;
+  Items := TList<TSystemLog>.Create;
   try while not Data.Eof do begin
     Item.Id := Data.FieldByName('EVENT_ID').AsString; Item.Level := Data.FieldByName('LEVEL_CODE').AsString;
     Item.EventName := Data.FieldByName('EVENT_NAME').AsString; Item.MessageText := Data.FieldByName('MESSAGE_TEXT').AsString;
@@ -352,7 +370,7 @@ begin
   end; Result := Items.ToArray
   finally Items.Free; Data.Free end;
 end;
-function TUserPreferencesRepository.Get(const UserId: string; out Value: TPreferencesDto): Boolean;
+function TUserPreferencesRepository.Get(const UserId: string; out Value: TUserPreferences): Boolean;
 var Q: TFDQuery;
 begin
   Value.ThemeMode := 'light'; Value.Palette := 'sage-green';
@@ -365,7 +383,7 @@ begin
     end;
   finally Q.Free end;
 end;
-procedure TUserPreferencesRepository.Save(const UserId: string; const Value: TPreferencesDto);
+procedure TUserPreferencesRepository.Save(const UserId: string; const Value: TUserPreferences);
 var Q: TFDQuery;
 begin
   Q := Query('UPDATE OR INSERT INTO USER_PREFERENCES (USER_ID, THEME_MODE, PALETTE) VALUES (:id, :theme, :palette) MATCHING (USER_ID)');
@@ -376,7 +394,7 @@ begin
     Q.ExecSQL;
   finally Q.Free end;
 end;
-function TObservabilityRepository.Dashboard: TDashboardDto;
+function TDashboardQueries.Counts: TDashboardCounts;
 var Q: TFDQuery;
 begin
   Q := Query('SELECT (SELECT COUNT(*) FROM CUSTOMERS) AS C, (SELECT COUNT(*) FROM USER_ACCOUNTS) AS U, (SELECT COUNT(*) FROM ROLE_DEFINITIONS) AS R, (SELECT COUNT(*) FROM AUDIT_EVENTS) AS A FROM RDB$DATABASE');

@@ -1,10 +1,18 @@
-﻿unit Blueprint.Infrastructure.Persistence;
+unit Blueprint.Infrastructure.Persistence;
 
 interface
 
-uses System.SysUtils, System.Classes, Data.DB, FireDAC.Comp.Client,
-  Trysil.Context, Trysil.Data.FireDAC.FirebirdSQL,
-  Blueprint.Domain.Ports, Blueprint.Domain.Entities.Customer;
+uses
+  System.SysUtils,
+  System.Classes,
+  Data.DB,
+  FireDAC.Comp.Client,
+  Trysil.Context,
+  Trysil.Data.FireDAC.FirebirdSQL,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Core.Audit,
+  Blueprint.Domain.Customers.Repository,
+  Blueprint.Domain.Customers.Customer;
 
 type
   // The driver owns the FireDAC connection; this reference only borrows it.
@@ -32,7 +40,6 @@ type
     constructor Create(const AConnectionName, AActorId, ACorrelationId: string);
     function NewQuery(const ASql: string): TFDQuery;
     procedure SetActor(const AActorId: string);
-    procedure WriteAudit(const AAction, AEntityType, AEntityId: string);
     property CorrelationId: string read FCorrelationId;
     destructor Destroy; override;
     procedure BeginTransaction;
@@ -43,7 +50,7 @@ type
     procedure Add(const ACustomer: TCustomer);
     function UpdateIfVersion(const ACustomer: TCustomer; const AExpectedVersion: Integer): Boolean;
     function DeleteIfVersion(const AId: string; const AExpectedVersion: Integer): Boolean;
-    procedure Append(const AAction, AEntityId: string);
+    procedure Append(const AAction, AEntityType, AEntityId: string);
   end;
 
 // Call once at bootstrap before accepting worker requests. No global DB handle.
@@ -251,11 +258,6 @@ begin
   finally Q.Free end;
 end;
 
-procedure TRequestPersistence.Append(const AAction, AEntityId: string);
-begin
-  WriteAudit(AAction, 'customers', AEntityId);
-end;
-
 function TRequestPersistence.NewQuery(const ASql: string): TFDQuery;
 begin
   Result := Query(ASql);
@@ -269,7 +271,7 @@ begin
   FActorId := AActorId;
 end;
 
-procedure TRequestPersistence.WriteAudit(const AAction, AEntityType, AEntityId: string);
+procedure TRequestPersistence.Append(const AAction, AEntityType, AEntityId: string);
 var Q: TFDQuery;
 begin
   if (FActorId = '') or (FCorrelationId = '') then

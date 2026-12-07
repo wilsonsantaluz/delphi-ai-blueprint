@@ -69,6 +69,26 @@
     <DelphiCompile Include="$(MainSource)">
       <MainSource>MainSource</MainSource>
     </DelphiCompile>
+    <DCCReference Include="..\..\src\domain\Audit\Blueprint.Domain.Audit.Events.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Audit.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Errors.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Identity.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Paging.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Persistence.pas"/>
+    <DCCReference Include="..\..\src\domain\Customers\Blueprint.Domain.Customers.Customer.pas"/>
+    <DCCReference Include="..\..\src\domain\Customers\Blueprint.Domain.Customers.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Dashboard\Blueprint.Domain.Dashboard.Counts.pas"/>
+    <DCCReference Include="..\..\src\domain\Identity\Blueprint.Domain.Identity.Permissions.pas"/>
+    <DCCReference Include="..\..\src\domain\Identity\Blueprint.Domain.Identity.Sessions.pas"/>
+    <DCCReference Include="..\..\src\domain\Logs\Blueprint.Domain.Logs.SystemLog.pas"/>
+    <DCCReference Include="..\..\src\domain\Preferences\Blueprint.Domain.Preferences.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Roles\Blueprint.Domain.Roles.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Roles\Blueprint.Domain.Roles.Role.pas"/>
+    <DCCReference Include="..\..\src\domain\Users\Blueprint.Domain.Users.Account.pas"/>
+    <DCCReference Include="..\..\src\domain\Users\Blueprint.Domain.Users.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Blueprint.Infrastructure.Management.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Blueprint.Infrastructure.Passwords.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Blueprint.Infrastructure.Persistence.pas"/>
     <DCCReference Include="Blueprint.Persistence.Tests.Cases.pas"/>
     <DCCReference Include="Blueprint.Tests.LeakMonitor.pas"/>
     <BuildConfiguration Include="Base">

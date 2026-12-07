@@ -8,11 +8,21 @@ interface
 
 uses
   System.SysUtils,
-  Blueprint.Domain.Ports, Blueprint.Domain.Management,
-  Blueprint.Application.Authorization,
-  Blueprint.Application.Authentication.Authenticate,
-  Blueprint.Application.Authentication.Login,
-  Blueprint.Application.Authentication.Logout,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Core.Identity,
+  Blueprint.Domain.Core.Errors,
+  Blueprint.Domain.Customers.Repository,
+  Blueprint.Domain.Users.Repository,
+  Blueprint.Domain.Roles.Repository,
+  Blueprint.Domain.Identity.Sessions,
+  Blueprint.Domain.Preferences.Repository,
+  Blueprint.Domain.Audit.Events,
+  Blueprint.Domain.Logs.SystemLog,
+  Blueprint.Domain.Dashboard.Counts,
+  Blueprint.Application.Core.Authorization,
+  Blueprint.Application.Identity.Authenticate,
+  Blueprint.Application.Identity.Login,
+  Blueprint.Application.Identity.Logout,
   Blueprint.Application.Bootstrap.BootstrapAdministrator,
   Blueprint.Application.Customers.CreateCustomer,
   Blueprint.Application.Customers.UpdateCustomer,
@@ -32,7 +42,8 @@ uses
   Blueprint.Application.Dashboard.GetDashboard,
   Blueprint.Application.Preferences.GetPreferences,
   Blueprint.Application.Preferences.SavePreferences,
-  Blueprint.Infrastructure.Persistence, Blueprint.Infrastructure.Management,
+  Blueprint.Infrastructure.Persistence,
+  Blueprint.Infrastructure.Management,
   Blueprint.Infrastructure.Passwords,
   Dext.Web.Interfaces;
 
@@ -48,7 +59,9 @@ type
     FAccounts: IAccountRepository;
     FRoles: IRoleRepository;
     FSessions: ISessionRepository;
-    FEvents: IObservabilityRepository;
+    FAuditEvents: IAuditEventQueries;
+    FSystemLogs: ISystemLogRepository;
+    FDashboard: IDashboardQueries;
     FCustomerQueries: ICustomerQueries;
     FPreferences: IUserPreferencesRepository;
     FPasswords: IPasswordService;
@@ -183,7 +196,9 @@ begin
   FAccounts := TAccountRepository.Create(FPersistence);
   FRoles := TRoleRepository.Create(FPersistence);
   FSessions := TSessionRepository.Create(FPersistence);
-  FEvents := TObservabilityRepository.Create(FPersistence);
+  FAuditEvents := TAuditEventQueries.Create(FPersistence);
+  FSystemLogs := TSystemLogRepository.Create(FPersistence);
+  FDashboard := TDashboardQueries.Create(FPersistence);
   FCustomerQueries := TCustomerQueries.Create(FPersistence);
   FPreferences := TUserPreferencesRepository.Create(FPersistence);
   FPasswords := TWindowsPasswordService.Create;
@@ -217,7 +232,9 @@ begin
   FAccess := nil;
   FPreferences := nil;
   FCustomerQueries := nil;
-  FEvents := nil;
+  FDashboard := nil;
+  FSystemLogs := nil;
+  FAuditEvents := nil;
   FSessions := nil;
   FRoles := nil;
   FAccounts := nil;
@@ -246,7 +263,7 @@ end;
 function TApiScope.Bootstrap: TBootstrapAdministrator;
 begin
   Result := TBootstrapAdministrator.Create(FAccounts, FRoles, FPersistence,
-    FPersistence, FPasswords, FEvents);
+    FPersistence, FPasswords, FPersistence);
 end;
 
 function TApiScope.AuthenticateToken: TAuthenticate;
@@ -312,7 +329,7 @@ function TApiScope.CreateUser: TCreateUser;
 begin
   if FCreateUser = nil then
     FCreateUser := TCreateUser.Create(FAccounts, FRoles, FPersistence,
-      FPersistence, FAccess, FPasswords, FEvents);
+      FPersistence, FAccess, FPasswords, FPersistence);
   Result := FCreateUser;
 end;
 
@@ -320,14 +337,14 @@ function TApiScope.UpdateUser: TUpdateUser;
 begin
   if FUpdateUser = nil then
     FUpdateUser := TUpdateUser.Create(FAccounts, FRoles, FSessions,
-      FPersistence, FAccess, FPasswords, FEvents);
+      FPersistence, FAccess, FPasswords, FPersistence);
   Result := FUpdateUser;
 end;
 
 function TApiScope.DeleteUser: TDeleteUser;
 begin
   if FDeleteUser = nil then
-    FDeleteUser := TDeleteUser.Create(FAccounts, FPersistence, FAccess, FEvents);
+    FDeleteUser := TDeleteUser.Create(FAccounts, FPersistence, FAccess, FPersistence);
   Result := FDeleteUser;
 end;
 
@@ -342,21 +359,21 @@ function TApiScope.CreateRole: TCreateRole;
 begin
   if FCreateRole = nil then
     FCreateRole := TCreateRole.Create(FRoles, FPersistence, FPersistence,
-      FAccess, FEvents);
+      FAccess, FPersistence);
   Result := FCreateRole;
 end;
 
 function TApiScope.UpdateRole: TUpdateRole;
 begin
   if FUpdateRole = nil then
-    FUpdateRole := TUpdateRole.Create(FRoles, FPersistence, FAccess, FEvents);
+    FUpdateRole := TUpdateRole.Create(FRoles, FPersistence, FAccess, FPersistence);
   Result := FUpdateRole;
 end;
 
 function TApiScope.DeleteRole: TDeleteRole;
 begin
   if FDeleteRole = nil then
-    FDeleteRole := TDeleteRole.Create(FRoles, FPersistence, FAccess, FEvents);
+    FDeleteRole := TDeleteRole.Create(FRoles, FPersistence, FAccess, FPersistence);
   Result := FDeleteRole;
 end;
 
@@ -370,21 +387,21 @@ end;
 function TApiScope.ListAuditEvents: TListAuditEvents;
 begin
   if FListAuditEvents = nil then
-    FListAuditEvents := TListAuditEvents.Create(FEvents, FPersistence, FAccess);
+    FListAuditEvents := TListAuditEvents.Create(FAuditEvents, FPersistence, FAccess);
   Result := FListAuditEvents;
 end;
 
 function TApiScope.ListSystemLogs: TListSystemLogs;
 begin
   if FListSystemLogs = nil then
-    FListSystemLogs := TListSystemLogs.Create(FEvents, FPersistence, FAccess);
+    FListSystemLogs := TListSystemLogs.Create(FSystemLogs, FPersistence, FAccess);
   Result := FListSystemLogs;
 end;
 
 function TApiScope.GetDashboard: TGetDashboard;
 begin
   if FGetDashboard = nil then
-    FGetDashboard := TGetDashboard.Create(FEvents, FPersistence, FAccess);
+    FGetDashboard := TGetDashboard.Create(FDashboard, FPersistence, FAccess);
   Result := FGetDashboard;
 end;
 
@@ -408,7 +425,7 @@ begin
   try
     FPersistence.BeginTransaction;
     try
-      FEvents.Log(ALevel, AEvent, AMessage);
+      FSystemLogs.Write(ALevel, AEvent, AMessage);
       FPersistence.Commit;
     except
       FPersistence.Rollback;

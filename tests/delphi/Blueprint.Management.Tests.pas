@@ -3,13 +3,27 @@ unit Blueprint.Management.Tests;
 interface
 
 uses
-  System.SysUtils, System.DateUtils, System.Generics.Collections, DUnitX.TestFramework,
-  Blueprint.Domain.Ports, Blueprint.Domain.Management,
-  Blueprint.Application.Authorization,
-  Blueprint.Application.Authentication.Types,
-  Blueprint.Application.Authentication.Login,
-  Blueprint.Application.Authentication.Authenticate,
-  Blueprint.Application.Authentication.Logout,
+  System.SysUtils,
+  System.DateUtils,
+  System.Generics.Collections,
+  DUnitX.TestFramework,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Core.Identity,
+  Blueprint.Domain.Core.Audit,
+  Blueprint.Domain.Users.Account,
+  Blueprint.Domain.Users.Repository,
+  Blueprint.Domain.Roles.Role,
+  Blueprint.Domain.Roles.Repository,
+  Blueprint.Domain.Identity.Sessions,
+  Blueprint.Domain.Identity.Permissions,
+  Blueprint.Domain.Dashboard.Counts,
+  Blueprint.Domain.Preferences.Repository,
+  Blueprint.Application.Core.Authorization,
+  Blueprint.Application.Identity.Types,
+  Blueprint.Application.Identity.Login,
+  Blueprint.Application.Identity.Authenticate,
+  Blueprint.Application.Identity.Logout,
   Blueprint.Application.Bootstrap.BootstrapAdministrator,
   Blueprint.Application.Users.Types,
   Blueprint.Application.Users.CreateUser,
@@ -27,29 +41,29 @@ uses
 type
   TRolesFake = class(TInterfacedObject, IRoleRepository)
   public
-    Items: TList<TRoleDto>;
+    Items: TList<TRole>;
     constructor Create;
     destructor Destroy; override;
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TRoleDto>;
-    function Find(const Id: string; out Value: TRoleDto): Boolean;
-    procedure Insert(const Value: TRoleDto);
-    function Update(const Value: TRoleDto; Expected: Integer): Boolean;
-    function Delete(const Id: string; Expected: Integer): Boolean;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TRole>;
+    function Find(const Id: string; out Value: TRole): Boolean;
+    procedure Insert(const Value: TRole);
+    function Update(const Value: TRole; const Expected: Integer): Boolean;
+    function Delete(const Id: string; const Expected: Integer): Boolean;
   end;
 
   TAccountsFake = class(TInterfacedObject, IAccountRepository)
   public
-    Items: TList<TAccountDto>;
+    Items: TList<TAccount>;
     Hashes: TDictionary<string, string>;
     Roles: TRolesFake;
     constructor Create;
     destructor Destroy; override;
-    function List(const Q: TPageQuery; out Total: Integer): TArray<TAccountDto>;
-    function Find(const Id: string; out Value: TAccountDto): Boolean;
-    function Credentials(const Login: string; out Account: TAccountDto; out Hash: string): Boolean;
-    procedure Insert(const Value: TAccountDto; const Hash: string);
-    function Update(const Value: TAccountDto; const Hash: string; Expected: Integer): Boolean;
-    function Delete(const Id: string; Expected: Integer): Boolean;
+    function List(const Q: TPageQuery; out Total: Integer): TArray<TAccount>;
+    function Find(const Id: string; out Value: TAccount): Boolean;
+    function Credentials(const Login: string; out Account: TAccount; out Hash: string): Boolean;
+    procedure Insert(const Value: TAccount; const Hash: string);
+    function Update(const Value: TAccount; const Hash: string; const Expected: Integer): Boolean;
+    function Delete(const Id: string; const Expected: Integer): Boolean;
     function Count: Integer;
     function Permissions(const UserId: string): TArray<string>;
   end;
@@ -67,8 +81,8 @@ type
     Accounts: TAccountsFake;
     constructor Create;
     destructor Destroy; override;
-    procedure Insert(const TokenHash, UserId: string; ExpiresAt: TDateTime);
-    function Find(const TokenHash: string; NowUtc: TDateTime; out Identity: TIdentity): Boolean;
+    procedure Insert(const TokenHash, UserId: string; const ExpiresAt: TDateTime);
+    function Find(const TokenHash: string; const NowUtc: TDateTime; out Identity: TIdentity): Boolean;
     procedure Revoke(const TokenHash: string);
     procedure RevokeUser(const UserId: string);
   end;
@@ -92,26 +106,22 @@ type
     function TokenHash(const Token: string): string;
   end;
 
-  TObservabilityFake = class(TInterfacedObject, IObservabilityRepository)
+  TObservabilityFake = class(TInterfacedObject, IAuditWriter, IDashboardQueries)
   public
     Events: TList<string>;
-    Logs: TList<string>;
     constructor Create;
     destructor Destroy; override;
-    procedure Audit(const Action, EntityType, EntityId: string);
-    procedure Log(const Level, EventName, MessageText: string);
-    function AuditList(const Q: TPageQuery; out Total: Integer): TArray<TEventDto>;
-    function LogList(const Q: TPageQuery; out Total: Integer): TArray<TLogDto>;
-    function Dashboard: TDashboardDto;
+    procedure Append(const AAction, AEntityType, AEntityId: string);
+    function Counts: TDashboardCounts;
   end;
 
   TPreferencesFake = class(TInterfacedObject, IUserPreferencesRepository)
   public
-    Items: TDictionary<string, TPreferencesDto>;
+    Items: TDictionary<string, TUserPreferences>;
     constructor Create;
     destructor Destroy; override;
-    function Get(const UserId: string; out Value: TPreferencesDto): Boolean;
-    procedure Save(const UserId: string; const Value: TPreferencesDto);
+    function Get(const UserId: string; out Value: TUserPreferences): Boolean;
+    procedure Save(const UserId: string; const Value: TUserPreferences);
   end;
 
   [TestFixture]
@@ -165,7 +175,7 @@ type
 
 implementation
 
-uses Blueprint.Domain.Errors;
+uses Blueprint.Domain.Core.Errors;
 
 const
   ActorId = '11111111-1111-4111-8111-111111111111';
@@ -230,21 +240,21 @@ end;
 { TRolesFake }
 
 constructor TRolesFake.Create;
-begin inherited Create; Items := TList<TRoleDto>.Create end;
+begin inherited Create; Items := TList<TRole>.Create end;
 destructor TRolesFake.Destroy;
 begin Items.Free; inherited end;
-function TRolesFake.List(const Q: TPageQuery; out Total: Integer): TArray<TRoleDto>;
+function TRolesFake.List(const Q: TPageQuery; out Total: Integer): TArray<TRole>;
 begin Result := Items.ToArray; Total := Length(Result) end;
-function TRolesFake.Find(const Id: string; out Value: TRoleDto): Boolean;
-var Item: TRoleDto;
+function TRolesFake.Find(const Id: string; out Value: TRole): Boolean;
+var Item: TRole;
 begin
   Result := False;
   for Item in Items do
     if Item.Id = Id then begin Value := Item; Exit(True) end;
 end;
-procedure TRolesFake.Insert(const Value: TRoleDto);
+procedure TRolesFake.Insert(const Value: TRole);
 begin Items.Add(Value) end;
-function TRolesFake.Update(const Value: TRoleDto; Expected: Integer): Boolean;
+function TRolesFake.Update(const Value: TRole; const Expected: Integer): Boolean;
 var I: Integer;
 begin
   Result := False;
@@ -256,7 +266,7 @@ begin
       Exit;
     end;
 end;
-function TRolesFake.Delete(const Id: string; Expected: Integer): Boolean;
+function TRolesFake.Delete(const Id: string; const Expected: Integer): Boolean;
 var I: Integer;
 begin
   Result := False;
@@ -270,25 +280,25 @@ end;
 constructor TAccountsFake.Create;
 begin
   inherited Create;
-  Items := TList<TAccountDto>.Create;
+  Items := TList<TAccount>.Create;
   Hashes := TDictionary<string, string>.Create;
 end;
 destructor TAccountsFake.Destroy;
 begin Hashes.Free; Items.Free; inherited end;
-function TAccountsFake.List(const Q: TPageQuery; out Total: Integer): TArray<TAccountDto>;
-var Copy: TArray<TAccountDto>;
+function TAccountsFake.List(const Q: TPageQuery; out Total: Integer): TArray<TAccount>;
+var Copy: TArray<TAccount>;
 begin
   Copy := Items.ToArray; Total := Length(Copy); Result := Copy;
 end;
-function TAccountsFake.Find(const Id: string; out Value: TAccountDto): Boolean;
-var Item: TAccountDto;
+function TAccountsFake.Find(const Id: string; out Value: TAccount): Boolean;
+var Item: TAccount;
 begin
   Result := False;
   for Item in Items do
     if Item.Id = Id then begin Value := Item; Exit(True) end;
 end;
-function TAccountsFake.Credentials(const Login: string; out Account: TAccountDto; out Hash: string): Boolean;
-var Item: TAccountDto;
+function TAccountsFake.Credentials(const Login: string; out Account: TAccount; out Hash: string): Boolean;
+var Item: TAccount;
 begin
   Result := False; Hash := '';
   for Item in Items do
@@ -299,12 +309,12 @@ begin
       Exit(True);
     end;
 end;
-procedure TAccountsFake.Insert(const Value: TAccountDto; const Hash: string);
+procedure TAccountsFake.Insert(const Value: TAccount; const Hash: string);
 begin
   Items.Add(Value);
   Hashes.AddOrSetValue(Value.Id, Hash);
 end;
-function TAccountsFake.Update(const Value: TAccountDto; const Hash: string; Expected: Integer): Boolean;
+function TAccountsFake.Update(const Value: TAccount; const Hash: string; const Expected: Integer): Boolean;
 var I: Integer;
 begin
   Result := False;
@@ -320,7 +330,7 @@ begin
       Exit;
     end;
 end;
-function TAccountsFake.Delete(const Id: string; Expected: Integer): Boolean;
+function TAccountsFake.Delete(const Id: string; const Expected: Integer): Boolean;
 var I: Integer;
 begin
   Result := False;
@@ -333,7 +343,7 @@ end;
 function TAccountsFake.Count: Integer;
 begin Result := Items.Count end;
 function TAccountsFake.Permissions(const UserId: string): TArray<string>;
-var Account: TAccountDto; Role: TRoleDto; Id, P: string; Values: TList<string>;
+var Account: TAccount; Role: TRole; Id, P: string; Values: TList<string>;
 begin
   Values := TList<string>.Create;
   try
@@ -357,14 +367,14 @@ begin
   Rows.Free;
   inherited;
 end;
-procedure TSessionsFake.Insert(const TokenHash, UserId: string; ExpiresAt: TDateTime);
+procedure TSessionsFake.Insert(const TokenHash, UserId: string; const ExpiresAt: TDateTime);
 var Row: TSessionRow;
 begin
   Row := TSessionRow.Create; Row.UserId := UserId; Row.ExpiresAt := ExpiresAt;
   Rows.AddOrSetValue(TokenHash, Row);
 end;
-function TSessionsFake.Find(const TokenHash: string; NowUtc: TDateTime; out Identity: TIdentity): Boolean;
-var Row: TSessionRow; Account: TAccountDto;
+function TSessionsFake.Find(const TokenHash: string; const NowUtc: TDateTime; out Identity: TIdentity): Boolean;
+var Row: TSessionRow; Account: TAccount;
 begin
   Result := False;
   if not Rows.TryGetValue(TokenHash, Row) or Row.Revoked or (Row.ExpiresAt <= NowUtc) then Exit;
@@ -423,35 +433,28 @@ constructor TObservabilityFake.Create;
 begin
   inherited Create;
   Events := TList<string>.Create;
-  Logs := TList<string>.Create;
 end;
 destructor TObservabilityFake.Destroy;
-begin Logs.Free; Events.Free; inherited end;
-procedure TObservabilityFake.Audit(const Action, EntityType, EntityId: string);
-begin Events.Add(Action) end;
-procedure TObservabilityFake.Log(const Level, EventName, MessageText: string);
-begin Logs.Add(EventName) end;
-function TObservabilityFake.AuditList(const Q: TPageQuery; out Total: Integer): TArray<TEventDto>;
-begin Result := []; Total := 0 end;
-function TObservabilityFake.LogList(const Q: TPageQuery; out Total: Integer): TArray<TLogDto>;
-begin Result := []; Total := 0 end;
-function TObservabilityFake.Dashboard: TDashboardDto;
+begin Events.Free; inherited end;
+procedure TObservabilityFake.Append(const AAction, AEntityType, AEntityId: string);
+begin Events.Add(AAction) end;
+function TObservabilityFake.Counts: TDashboardCounts;
 begin Result.Customers := 0; Result.Users := 0; Result.Roles := 0; Result.AuditEvents := 0 end;
 
 { TPreferencesFake }
 
 constructor TPreferencesFake.Create;
-begin inherited Create; Items := TDictionary<string, TPreferencesDto>.Create end;
+begin inherited Create; Items := TDictionary<string, TUserPreferences>.Create end;
 destructor TPreferencesFake.Destroy;
 begin Items.Free; inherited end;
-function TPreferencesFake.Get(const UserId: string; out Value: TPreferencesDto): Boolean;
+function TPreferencesFake.Get(const UserId: string; out Value: TUserPreferences): Boolean;
 begin
   Value.ThemeMode := 'light'; Value.Palette := 'sage-green';
   if Items.TryGetValue(UserId, Value) then Exit(True);
   Value.ThemeMode := 'light'; Value.Palette := 'sage-green';
   Result := False;
 end;
-procedure TPreferencesFake.Save(const UserId: string; const Value: TPreferencesDto);
+procedure TPreferencesFake.Save(const UserId: string; const Value: TUserPreferences);
 begin Items.AddOrSetValue(UserId, Value) end;
 
 { TManagementTests }
@@ -477,7 +480,7 @@ end;
 
 procedure TManagementTests.Grant(const AccountId, Login, Password, RoleCode: string;
   const Permissions: array of string);
-var Account: TAccountDto; Definition: TRoleDto; P: string; Values: TList<string>;
+var Account: TAccount; Definition: TRole; P: string; Values: TList<string>;
 begin
   Values := TList<string>.Create;
   try
@@ -554,7 +557,7 @@ begin
   Assert.AreEqual(1, FAccounts.Count);
   Assert.AreEqual(1, FRoles.Items.Count);
   Assert.AreEqual('administrator', FRoles.Items[0].Code);
-  Assert.AreEqual(Length(PermissionNames), Length(FRoles.Items[0].Permissions));
+  Assert.AreEqual(Length(PermissionCatalog), Length(FRoles.Items[0].Permissions));
   Assert.IsTrue(FObservability.Events.Contains('users.bootstrapped'));
 end;
 
@@ -587,7 +590,7 @@ begin
 end;
 
 procedure TManagementTests.LoginRejectsInactiveUser;
-var Account: TAccountDto;
+var Account: TAccount;
 begin
   Grant(ActorId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
   Account := FAccounts.Items[0];
@@ -679,7 +682,7 @@ begin
 end;
 
 procedure TManagementTests.SaveUserUpdateVersionsAndRevokesSessions;
-var Saved: TAccountDto; Session: TLoginResult; Input: TUpdateUserInput;
+var Saved: TAccount; Session: TLoginResult; Input: TUpdateUserInput;
 begin
   Grant(OtherId, 'ada', 'Secret-Password-1', 'operator', ['customers.read']);
   Session := FLogin.Execute(LoginInput('ada', 'Secret-Password-1'));
@@ -688,11 +691,11 @@ begin
   Assert.AreEqual(2, Saved.Version);
   Assert.AreEqual('Ada Lovelace', FAccounts.Items[0].DisplayName);
   Assert.IsTrue(FSessions.Rows[Session.Token].Revoked);
-  Assert.WillRaise(procedure begin FUpdateUser.Execute(Input) end, EResourceVersion);
+  Assert.WillRaise(procedure begin FUpdateUser.Execute(Input) end, EVersionConflict);
 end;
 
 procedure TManagementTests.BuiltInAdministratorRoleIsProtected;
-var Role: TRoleDto;
+var Role: TRole;
 begin
   Assert.WillRaise(procedure begin
     FCreateRole.Execute(CreateRoleInput('administrator', 'Administrator',

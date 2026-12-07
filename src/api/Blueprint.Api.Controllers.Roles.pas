@@ -27,7 +27,8 @@ implementation
 
 uses
   System.JSON,
-  Blueprint.Domain.Management,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Domain.Roles.Role,
   Blueprint.Application.Roles.Types,
   Blueprint.Api.Contracts,
   Blueprint.Api.Transport,
@@ -48,7 +49,7 @@ function TRolesController.Post(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TCreateRoleInput;
-  Outcome: TRoleDto;
+  Outcome: TRole;
 begin
   Body := ParseBody(AContext);
   try
@@ -68,7 +69,7 @@ function TRolesController.Put(AContext: IHttpContext): IResult;
 var
   Body: TJSONObject;
   Input: TUpdateRoleInput;
-  Outcome: TRoleDto;
+  Outcome: TRole;
 begin
   Input.ExpectedVersion := IfMatchVersion(AContext);
   Input.Id := RouteId(AContext);

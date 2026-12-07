@@ -18,8 +18,7 @@ procedure WriteApiError(AContext: IHttpContext; const E: Exception);
 implementation
 
 uses
-  Blueprint.Domain.Errors,
-  Blueprint.Domain.Management,
+  Blueprint.Domain.Core.Errors,
   Blueprint.Api.Contracts,
   Blueprint.Api.Transport,
   Blueprint.Api.Scope;
@@ -66,13 +65,12 @@ begin
     AStatus := 403;
     ACode := 'forbidden';
   end
-  else if (E is ECustomerNotFound) or (E is EResourceNotFound) then
+  else if E is ENotFound then
   begin
     AStatus := 404;
     ACode := 'not_found';
   end
-  else if (E is ECustomerVersionConflict) or (E is EResourceConflict) or
-    (E is EResourceVersion) then
+  else if E is EVersionConflict then
   begin
     AStatus := 412;
     ACode := 'stale_version';

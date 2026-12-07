@@ -2,7 +2,7 @@ unit Blueprint.Domain.Tests;
 
 interface
 
-uses DUnitX.TestFramework, Blueprint.Domain.Entities.Customer;
+uses DUnitX.TestFramework, Blueprint.Domain.Customers.Customer;
 
 type
   [TestFixture]
@@ -26,7 +26,10 @@ type
 
 implementation
 
-uses System.SysUtils, Blueprint.Domain.Errors, Blueprint.Domain.Management;
+uses
+  System.SysUtils,
+  Blueprint.Domain.Core.Errors,
+  Blueprint.Domain.Core.Paging;
 
 const
   ExampleId = '123e4567-e89b-42d3-a456-426614174000';

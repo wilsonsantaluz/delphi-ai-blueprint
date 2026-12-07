@@ -1,10 +1,15 @@
-﻿unit Blueprint.Application.Tests;
+unit Blueprint.Application.Tests;
 
 interface
 
-uses System.SysUtils, DUnitX.TestFramework, Blueprint.Domain.Ports,
-  Blueprint.Domain.Entities.Customer,
-  Blueprint.Application.Authorization,
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Blueprint.Domain.Core.Persistence,
+  Blueprint.Domain.Core.Audit,
+  Blueprint.Domain.Customers.Repository,
+  Blueprint.Domain.Customers.Customer,
+  Blueprint.Application.Core.Authorization,
   Blueprint.Application.Customers.Types,
   Blueprint.Application.Customers.CreateCustomer,
   Blueprint.Application.Customers.UpdateCustomer,
@@ -29,7 +34,7 @@ type
     function UserId: string;
     function IsAuthenticated: Boolean;
     procedure Require(const APermission: string);
-    procedure Append(const AAction, AEntityId: string);
+    procedure Append(const AAction, AEntityType, AEntityId: string);
   end;
 
   [TestFixture]
@@ -60,7 +65,7 @@ type
 
 implementation
 
-uses Blueprint.Domain.Errors;
+uses Blueprint.Domain.Core.Errors;
 
 const Id = '123e4567-e89b-42d3-a456-426614174000';
 
@@ -111,7 +116,7 @@ begin
   Result := (StagedVersion > 0) and (StagedVersion = AExpectedVersion);
   if Result then begin Inc(Writes); StagedVersion := 0; StagedName := '' end;
 end;
-procedure TRequestFake.Append(const AAction, AEntityId: string);
+procedure TRequestFake.Append(const AAction, AEntityType, AEntityId: string);
 begin
   Assert.IsTrue(Active);
   Assert.AreEqual(Id, AEntityId);
@@ -176,19 +181,19 @@ end;
 procedure TCustomersApplicationTests.StaleVersionRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 2;
-  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, EVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
   Assert.AreEqual('Ada', F.Name);
 end;
 procedure TCustomersApplicationTests.ConcurrentWriteRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 1; F.Race := True;
-  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, EVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(1, F.Version);
 end;
 procedure TCustomersApplicationTests.MissingCustomerRollsBack;
 begin
-  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ECustomerNotFound);
+  Assert.WillRaise(procedure begin FUpdate.Execute(UpdateInput('Grace', '', 1)) end, ENotFound);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Commits);
 end;
 procedure TCustomersApplicationTests.AuditFailureRollsBackCustomer;
@@ -214,13 +219,13 @@ begin
 end;
 procedure TCustomersApplicationTests.DeleteMissingCustomerRollsBack;
 begin
-  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, ECustomerNotFound);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, ENotFound);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.DeleteStaleVersionRollsBack;
 begin
   F.Name := 'Ada'; F.Version := 2;
-  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, ECustomerVersionConflict);
+  Assert.WillRaise(procedure begin FDelete.Execute(DeleteInput(1)) end, EVersionConflict);
   Assert.AreEqual(1, F.Rollbacks); Assert.AreEqual(0, F.Writes);
 end;
 procedure TCustomersApplicationTests.RequestScopesAreIndependent;

@@ -35,6 +35,7 @@ def static() -> None:
     cmd(sys.executable, str(SCRIPTS / "test_check_architecture.py"))
     cmd(sys.executable, str(SCRIPTS / "check_architecture.py"), "--quiet")
     cmd(sys.executable, str(SCRIPTS / "check_dfm.py"))
+    cmd(sys.executable, str(SCRIPTS / "sync_project_units.py"), "--check")
     cmd(sys.executable, str(SCRIPTS / "check_icons.py"))
     cmd(sys.executable, str(SCRIPTS / "new_module.py"), "--name", "StaticExample", "--route", "static-example", "--dry-run")
     print("FAST PASS: source, boundaries and generator; no compiler invoked.", flush=True)

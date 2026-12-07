@@ -17,6 +17,32 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 1 — feature-first domain and application (2026-12-06)
+
+Domain and application moved to `src/<ring>/<Feature|Core>/`. The domain
+aggregators `Domain.Management`, `Domain.Ports`, `Domain.Errors`,
+`Domain.Security` (dead) and `Domain.Audit` (dead) were deleted. Their contents
+now live in `Domain.Core.{Errors,Paging,Persistence,Identity,Audit}` and in one
+unit per feature port or record. `IObservabilityRepository` was split into
+`IAuditWriter` (Core), `IAuditEventQueries`, `ISystemLogRepository` and
+`IDashboardQueries`. The `*Dto` records left the domain under domain names
+(`TAccount`, `TRole`, `TCustomerSummary`, ...). Errors are now a closed generic
+hierarchy (`ENotFound`, `EVersionConflict`, ...), and the API maps each class to
+one status. Infrastructure and API changed only enough to compile (phases 4 and
+5 rewrite them).
+`scripts/sync_project_units.py` now generates the `.dpr`/`.dproj` unit lists
+from the feature folders, and `validate.py fast` runs its `--check`.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | six projects compiled; zero warnings/hints in repository code; only the upstream Rhema `SelectColumn` hint (H2219). |
+| `scripts/build.ps1 -Target CoreTests -Run` | **38 found, 38 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target PersistenceTests -Run` (fresh DB from `migrate-test-db.ps1 -Create`) | **6 found, 6 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target ApiTests -Run` | **7 found, 7 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target DesktopTests -RhemaVclRoot C:\Work\rhema-vcl -Run` | **8 found, 8 passed, 0 leaked**. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**; project unit lists in sync; checker report `R1=3, R3=9, R5=25, R10=5, R12=8` (R7 cleared, R5 56 → 25), 0 enforced violations. |
+
 ## Refactor phase 0 — defects, leak detection, Dext lifecycle (2026-12-06)
 
 Host: Delphi 13 (dcc32 37.0), Win32 Release, Firebird 5.0.4 embedded, Rhema VCL

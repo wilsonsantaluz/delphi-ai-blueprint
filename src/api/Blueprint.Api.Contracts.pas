@@ -8,12 +8,20 @@ unit Blueprint.Api.Contracts;
 interface
 
 uses
-  Blueprint.Domain.Management,
-  Blueprint.Application.Authentication.Types,
+  Blueprint.Domain.Core.Paging,
+  Blueprint.Domain.Core.Identity,
+  Blueprint.Domain.Users.Account,
+  Blueprint.Domain.Roles.Role,
+  Blueprint.Domain.Identity.Permissions,
+  Blueprint.Domain.Audit.Events,
+  Blueprint.Domain.Logs.SystemLog,
+  Blueprint.Application.Audit.Types,
+  Blueprint.Application.Logs.Types,
+  Blueprint.Application.Dashboard.Types,
+  Blueprint.Application.Identity.Types,
   Blueprint.Application.Customers.Types,
   Blueprint.Application.Users.Types,
   Blueprint.Application.Roles.Types,
-  Blueprint.Application.Observability.Types,
   Blueprint.Application.Preferences.Types;
 
 type
@@ -149,16 +157,16 @@ type
 function CustomerOf(const AValue: TCustomerResult): TCustomerResponse;
 function CustomerPageOf(const AValue: TCustomerListResult;
   const AQuery: TPageQuery): TCustomerPage;
-function AccountOfDto(const AValue: TAccountDto): TAccountResponse;
+function AccountOfDto(const AValue: TAccount): TAccountResponse;
 function AccountPageOf(const AValue: TUserListResult;
   const AQuery: TPageQuery): TAccountPage;
-function RoleOfDto(const AValue: TRoleDto): TRoleResponse;
+function RoleOfDto(const AValue: TRole): TRoleResponse;
 function RolePageOf(const AValue: TRoleListResult;
   const AQuery: TPageQuery): TRolePage;
-function EventOf(const AValue: TEventDto): TEventResponse;
+function EventOf(const AValue: TAuditEvent): TEventResponse;
 function EventPageOf(const AValue: TAuditListResult;
   const AQuery: TPageQuery): TEventPage;
-function LogOf(const AValue: TLogDto): TLogResponse;
+function LogOf(const AValue: TSystemLog): TLogResponse;
 function LogPageOf(const AValue: TLogListResult;
   const AQuery: TPageQuery): TLogPage;
 function DashboardOf(const AValue: TDashboardResult): TDashboardResponse;
@@ -194,7 +202,7 @@ begin
   Result.sort := AQuery.Sort;
 end;
 
-function AccountOfDto(const AValue: TAccountDto): TAccountResponse;
+function AccountOfDto(const AValue: TAccount): TAccountResponse;
 begin
   Result.id := AValue.Id;
   Result.login := AValue.Login;
@@ -218,7 +226,7 @@ begin
   Result.sort := AQuery.Sort;
 end;
 
-function RoleOfDto(const AValue: TRoleDto): TRoleResponse;
+function RoleOfDto(const AValue: TRole): TRoleResponse;
 begin
   Result.id := AValue.Id;
   Result.code := AValue.Code;
@@ -241,7 +249,7 @@ begin
   Result.sort := AQuery.Sort;
 end;
 
-function EventOf(const AValue: TEventDto): TEventResponse;
+function EventOf(const AValue: TAuditEvent): TEventResponse;
 begin
   Result.id := AValue.Id;
   Result.actor_id := AValue.ActorId;
@@ -266,7 +274,7 @@ begin
   Result.sort := AQuery.Sort;
 end;
 
-function LogOf(const AValue: TLogDto): TLogResponse;
+function LogOf(const AValue: TSystemLog): TLogResponse;
 begin
   Result.id := AValue.Id;
   Result.level := AValue.Level;
@@ -320,7 +328,7 @@ end;
 
 function PermissionsResponseOf: TPermissionsResponse;
 begin
-  Result.permissions := PermissionNames;
+  Result.permissions := PermissionCatalog;
 end;
 
 end.

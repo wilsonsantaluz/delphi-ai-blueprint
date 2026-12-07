@@ -1,6 +1,8 @@
-﻿unit Blueprint.Infrastructure.Passwords;
+unit Blueprint.Infrastructure.Passwords;
 interface
-uses System.SysUtils, Blueprint.Domain.Management;
+uses
+  System.SysUtils,
+  Blueprint.Domain.Identity.Sessions;
 type
   TWindowsPasswordService = class(TInterfacedObject, IPasswordService)
   private
@@ -12,7 +14,7 @@ type
     function TokenHash(const Token: string): string;
   end;
 implementation
-uses System.Hash, System.NetEncoding, Blueprint.Domain.Errors;
+uses System.Hash, System.NetEncoding, Blueprint.Domain.Core.Errors;
 // ABI checked against Microsoft bcrypt.h documentation. No crypto implementation vendored.
 function BCryptOpenAlgorithmProvider(out Alg: Pointer; Name, AImplementation: PWideChar; Flags: Cardinal): LongInt; stdcall; external 'bcrypt.dll';
 function BCryptCloseAlgorithmProvider(Alg: Pointer; Flags: Cardinal): LongInt; stdcall; external 'bcrypt.dll';
