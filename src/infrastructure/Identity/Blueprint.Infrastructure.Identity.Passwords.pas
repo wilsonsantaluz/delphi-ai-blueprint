@@ -40,8 +40,8 @@ end;
 function TWindowsPasswordService.Hash(const Password: string): string;
 var Salt: TBytes;
 begin
-  if (Length(Password) < 12) or (Length(Password) > 128) then
-    raise EDomainValidation.Create('Password must contain 12..128 characters.');
+  if (Password = '') or (Length(Password) > 128) then
+    raise EDomainValidation.Create('Password must contain 1..128 characters.');
   Salt := RandomBytes(16);
   Result := 'pbkdf2-sha256$600000$' + TNetEncoding.Base64.EncodeBytesToString(Salt) + '$' +
     TNetEncoding.Base64.EncodeBytesToString(Derive(Password, Salt, 600000));

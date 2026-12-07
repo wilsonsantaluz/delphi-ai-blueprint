@@ -23,13 +23,17 @@ object CustomersFrame: TCustomersFrame
     TabOrder = 0
     ExplicitWidth = 882
     ExplicitHeight = 553
-    object QueryHost: TPanel
+    object QueryHost: TRhemCard
+      Variant = cvTransparent
+      Padding.Left = 0
+      Padding.Top = 0
+      Padding.Right = 0
+      Padding.Bottom = 0
       Left = 16
       Top = 16
       Width = 852
       Height = 529
       Align = alClient
-      BevelOuter = bvNone
       TabOrder = 0
       ExplicitWidth = 850
       ExplicitHeight = 521
@@ -47,17 +51,27 @@ object CustomersFrame: TCustomersFrame
         TabOrder = 0
         ExplicitWidth = 850
         object SearchBox: TRhemSearchBox
+          Margins.Bottom = 0
+          Margins.Right = 8
+          Margins.Top = 0
+          Margins.Left = 0
+          AlignWithMargins = True
           Left = 16
           Top = 16
           Width = 300
           Height = 36
           Text = ''
-          TextHint = 'Search customers by name...'
-          Align = alLeft
+          TextHint = 'Search by name...'
+          Align = alClient
           TabOrder = 0
           OnSearch = QueryChanged
         end
         object ButtonRefresh: TRhemButton
+          AlignWithMargins = True
+          Margins.Left = 8
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
           Left = 728
           Top = 16
           Width = 108
@@ -72,6 +86,11 @@ object CustomersFrame: TCustomersFrame
           ExplicitLeft = 726
         end
         object ButtonDelete: TRhemButton
+          AlignWithMargins = True
+          Margins.Left = 8
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
           Left = 624
           Top = 16
           Width = 104
@@ -86,6 +105,11 @@ object CustomersFrame: TCustomersFrame
           ExplicitLeft = 622
         end
         object ButtonEdit: TRhemButton
+          AlignWithMargins = True
+          Margins.Left = 8
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
           Left = 440
           Top = 16
           Width = 92
@@ -144,6 +168,11 @@ object CustomersFrame: TCustomersFrame
           ExplicitLeft = 350
         end
         object ButtonNew: TRhemButton
+          AlignWithMargins = True
+          Margins.Left = 8
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
           Left = 532
           Top = 16
           Width = 92
@@ -231,33 +260,20 @@ object CustomersFrame: TCustomersFrame
         TabOrder = 0
         ExplicitWidth = 818
         ExplicitHeight = 377
-        object FieldEmail: TRhemFormField
+        object FieldName: TRhemFormField
+          AlignWithMargins = True
+          Margins.Left = 0
+          Margins.Top = 0
+          Margins.Right = 12
+          Margins.Bottom = 12
           Left = 0
           Top = 0
-          Width = 820
-          Height = 78
-          Caption = 'E-mail'
-          Description = 'Used for contact only.'
-          Align = alTop
-          TabOrder = 0
-          ExplicitWidth = 818
-          object EditEmail: TEdit
-            Left = 12
-            Top = 29
-            Width = 796
-            Height = 21
-            TabOrder = 0
-          end
-        end
-        object FieldName: TRhemFormField
-          Left = 0
-          Top = 78
           Width = 820
           Height = 58
           Caption = 'Name'
           Required = True
           Align = alTop
-          TabOrder = 1
+          TabOrder = 0
           ExplicitWidth = 818
           object EditName: TEdit
             Left = 12
@@ -267,14 +283,46 @@ object CustomersFrame: TCustomersFrame
             TabOrder = 0
           end
         end
+        object FieldEmail: TRhemFormField
+          AlignWithMargins = True
+          Margins.Left = 0
+          Margins.Top = 0
+          Margins.Right = 12
+          Margins.Bottom = 12
+          Left = 0
+          Top = 70
+          Width = 820
+          Height = 78
+          Caption = 'E-mail'
+          Description = 'Used for contact only.'
+          Align = alTop
+          TabOrder = 1
+          ExplicitWidth = 818
+          object EditEmail: TEdit
+            Left = 12
+            Top = 29
+            Width = 796
+            Height = 21
+            TabOrder = 0
+          end
+        end
       end
-      object SaveBar: TPanel
+      object SaveBar: TRhemCard
+        AlignWithMargins = True
+        Margins.Left = 0
+        Margins.Top = 12
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Variant = cvTransparent
+        Padding.Left = 0
+        Padding.Top = 0
+        Padding.Right = 0
+        Padding.Bottom = 0
         Left = 16
         Top = 457
         Width = 820
         Height = 56
         Align = alBottom
-        BevelOuter = bvNone
         TabOrder = 1
         ExplicitTop = 449
         ExplicitWidth = 818
@@ -293,6 +341,11 @@ object CustomersFrame: TCustomersFrame
           ExplicitLeft = 602
         end
         object ButtonCancel: TRhemButton
+          AlignWithMargins = True
+          Margins.Left = 8
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
           Left = 712
           Top = 0
           Width = 108

@@ -14,7 +14,9 @@ uses
   Blueprint.Desktop.Core.Errors in 'Core\Blueprint.Desktop.Core.Errors.pas',
   Blueprint.Desktop.Core.Grid in 'Core\Blueprint.Desktop.Core.Grid.pas',
   Blueprint.Desktop.Core.Http in 'Core\Blueprint.Desktop.Core.Http.pas',
+  Blueprint.Desktop.Core.MetricCard in 'Core\Blueprint.Desktop.Core.MetricCard.pas',
   Blueprint.Desktop.Core.Modules in 'Core\Blueprint.Desktop.Core.Modules.pas',
+  Blueprint.Desktop.Core.NativeTheme in 'Core\Blueprint.Desktop.Core.NativeTheme.pas',
   Blueprint.Desktop.Core.NavButton in 'Core\Blueprint.Desktop.Core.NavButton.pas',
   Blueprint.Desktop.Core.Paging in 'Core\Blueprint.Desktop.Core.Paging.pas',
   Blueprint.Desktop.Core.Records in 'Core\Blueprint.Desktop.Core.Records.pas',
@@ -43,6 +45,9 @@ uses
   Blueprint.Desktop.Users.Frame in 'Users\Blueprint.Desktop.Users.Frame.pas' {UsersFrame},
   Blueprint.Desktop.Users.Gateway in 'Users\Blueprint.Desktop.Users.Gateway.pas';
 
+// Windows visual styles for the native controls (combo, checkbox, scrollbars).
+{$R 'Blueprint.Desktop.Themes.res'}
+
 // Composition root of the desktop: it owns the API connection and the module
 // registry, and borrows them to the shell, which borrows them to each screen.
 
@@ -56,7 +61,7 @@ begin
     the DFM streamer can instantiate them in a source-based runtime build. }
   RegisterClasses([TRhemCard, TRhemButton, TRhemStatusIndicator,
     TRhemSearchBox, TRhemPagination, TRhemFormField, TRhemDataGrid,
-    TBlueprintNavButton]);
+    TBlueprintNavButton, TBlueprintMetricCard]);
 
   {$IFDEF DEBUG}
   // Development builds report leaked objects when the process exits.

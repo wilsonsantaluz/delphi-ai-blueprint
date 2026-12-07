@@ -50,8 +50,7 @@ The script:
 1. creates `build\demo\blueprint-demo.fdb` if absent and applies every versioned
    migration with checksum verification (idempotent on later runs);
 2. inserts fictional customers and a read-only `readers` role — no real data;
-3. prompts for an administrator login and a password twice (minimum 12
-   characters), then runs the local `--bootstrap` command. There are **no fixed
+3. prompts for an administrator login and a password twice, then runs the local `--bootstrap` command. There are **no fixed
    credentials** in the repository; the password is hashed and the environment
    variable is cleared immediately.
 
@@ -63,7 +62,7 @@ Pass `-AdminLogin name` to skip the login prompt. `-NoSeed` skips fictional data
 powershell -NoProfile -File scripts/run-demo.ps1
 ```
 
-The launcher starts the API on `http://127.0.0.1:8080` (loopback only), waits
+The launcher starts the API on `http://127.0.0.1:8095` (loopback only), waits
 for `/health`, sets `BLUEPRINT_API_URL`, starts the desktop, and stops the API
 when the desktop exits. API logs are written to `build\demo\api.*.log` and the
 database path is printed if startup fails.
@@ -71,6 +70,18 @@ database path is printed if startup fails.
 Sign in with the administrator you created. Explore the dashboard, Customers,
 Users, Roles, Audit, Technical logs, Settings (theme/palette, persisted per
 user) and About. The desktop only talks to the API; it never opens Firebird.
+
+### Local test deployment (test / test)
+
+```powershell
+iniciar.cmd
+```
+
+Builds, deploys to `build\deploy` and starts API and desktop. It finds Rhema VCL
+through `RHEMA_VCL_ROOT` or a sibling `rhema-vcl` folder. It creates the
+executables, Firebird and a seeded database, with an administrator `test`, password `test`. `-SkipBuild`
+reuses compiled executables; `-Reset` recreates the database. **Local testing
+only:** never use these credentials with real data.
 
 ## 5. Validate
 
@@ -106,7 +117,7 @@ feature. Adapt the fields afterwards and build.
 
 ## Troubleshooting
 
-- **Port 8080 in use** — `scripts/run-demo.ps1 -Port 8090`; the desktop reads
+- **Port 8095 in use** — `scripts/run-demo.ps1 -Port 8090`; the desktop reads
   `BLUEPRINT_API_URL`, which the launcher sets for you.
 - **Firebird runtime missing** — rerun `scripts/prepare-deps.ps1`.
 - **API exits immediately** — check `build\demo\api.err.log`; `BLUEPRINT_DB` and

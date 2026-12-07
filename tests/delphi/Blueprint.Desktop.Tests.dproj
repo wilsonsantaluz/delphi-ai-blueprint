@@ -57,7 +57,9 @@
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Errors.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Grid.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Http.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.MetricCard.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Modules.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.NativeTheme.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Paging.pas"/>
         <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Records.pas"/>

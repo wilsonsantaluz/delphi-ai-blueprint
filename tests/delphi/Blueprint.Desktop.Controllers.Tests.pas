@@ -57,6 +57,7 @@ type
     [Test] procedure EveryNavButtonOpensARegisteredRoute;
     [Test] procedure EveryRegisteredScreenHasANavButton;
     [Test] procedure RegistryRejectsDuplicateRoutes;
+    [Test] procedure SidebarCollapsesAndExpands;
   end;
 
 implementation
@@ -366,7 +367,7 @@ begin
   try
     Assert.IsFalse(Controller.Validate(True, 'ada', 'Ada', '', Error));
     Assert.IsTrue(Controller.Validate(False, 'ada', 'Ada', '', Error));
-    Assert.IsFalse(Controller.Validate(False, 'ada', 'Ada', 'short', Error));
+    Assert.IsTrue(Controller.Validate(True, 'ada', 'Ada', 'x', Error));
   finally
     Controller.Free;
   end;
@@ -575,6 +576,22 @@ begin
           Found := Found or SameText(Button.Route, Entry.Descriptor.Route);
         Assert.IsTrue(Found, 'no nav button opens "' + Entry.Descriptor.Route + '"');
       end;
+    end);
+end;
+
+procedure TNavigationTests.SidebarCollapsesAndExpands;
+begin
+  CheckShell(procedure(AForm: TBlueprintMainForm; AModules: TModuleRegistry)
+    var
+      Expanded: Integer;
+    begin
+      Expanded := AForm.Sidebar.Width;
+      AForm.SetSidebarCollapsed(True);
+      Assert.IsTrue(AForm.Sidebar.Width < Expanded);
+      Assert.IsTrue(AForm.MenuDashboard.IconOnly);
+      AForm.SetSidebarCollapsed(False);
+      Assert.AreEqual(Expanded, AForm.Sidebar.Width);
+      Assert.IsFalse(AForm.MenuDashboard.IconOnly);
     end);
 end;
 

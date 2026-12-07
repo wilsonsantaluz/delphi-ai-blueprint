@@ -42,6 +42,8 @@ controller has to call back into the view.
   Rhema VCL release or the VCL (`python scripts/check_dfm.py`).
 - Customers is the reference screen `scripts/new_feature.py` copies; fix
   structural defects there first.
+- Spacing is mandatory: follow *Spacing* in the design system (gaps, padding,
+  no clipped cards, no `TPanel`) before reporting a screen as done.
 - Rhema components and icons only; no `TActionList` business logic.
 
 ## Ownership checklist

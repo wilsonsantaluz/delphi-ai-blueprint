@@ -63,7 +63,7 @@ function ResolveApiBaseUrl: string;
 begin
   Result := Trim(GetEnvironmentVariable('BLUEPRINT_API_URL'));
   if Result = '' then
-    Result := 'http://127.0.0.1:8080';
+    Result := 'http://127.0.0.1:8095';
   while (Result <> '') and (Result[Length(Result)] = '/') do
     Delete(Result, Length(Result), 1);
 end;

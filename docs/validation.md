@@ -17,6 +17,104 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Visual inspection, authorized by the owner for this session (2026-12-07)
+
+The deployed desktop was driven by window messages and captured with PrintWindow.
+Seen at 125% scale: login, dashboard, collapsed sidebar, customers, users list and
+new-user editor, new-role editor, settings (dark; customers also light). Fixed:
+clipped labels, covered search box, native font size, dark scroll bars, combo and
+check box, truncated column, editor row order.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **24 passed, 0 failed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+
+Not verified: hover effect, edit of an existing record, audit and log screens,
+IDE designer.
+
+## Collapsible sidebar and metric cards (2026-12-07)
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **24 passed, 0 failed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+| `scripts/deploy-local.ps1 -SkipBuild` | deploy updated. |
+
+Not verified: visual result, hover effect and IDE designer (owner review).
+
+## Editor order, spacing and visual styles (2026-12-07)
+
+Owner screenshots: reversed editor fields, touching controls, unthemed native controls.
+
+| Command | Result |
+|---|---|
+| `scripts/deploy-local.ps1` | built; only the upstream Rhema hint; the desktop exe embeds the Common-Controls 6 manifest. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **23 passed, 0 failed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+
+Not verified: visual layout (owner review; no GUI launch).
+
+## Spacing and theme fixes (2026-12-07)
+
+TPanel hosts replaced by transparent Rhema cards (now banned by check_dfm.py).
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **23 passed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**; DFM checks PASS. |
+| `scripts/deploy-local.ps1` | deploy updated. |
+
+Not verified: visual layout (owner review; no GUI launch).
+
+## Login redesign and one-step launcher (2026-12-07)
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **23 passed, 0 leaked**. |
+| `scripts/deploy-local.ps1` (no arguments) | built and deployed. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+
+Not verified: `iniciar.cmd` / `-Run` and the login layout (no GUI launch).
+
+## Default API port 8095 (2026-12-07)
+
+Port 8080 on the development machine is held by an IIS site.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Work\rhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **23 passed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+| `scripts/deploy-local.ps1`, then API started without a port argument | `/health` 200 and login `test`/`test` 200 on 8095. |
+
+## Password minimum length removed (2026-12-07)
+
+Owner request: passwords need only be non-empty (maximum 128).
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Workhema-vcl` | compiled; only the upstream Rhema H2219 hint. |
+| `-Run` CoreTests / ApiTests / DesktopTests / PersistenceTests (fresh database) | **38 / 7 / 23 / 6 passed, 0 leaked**. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**. |
+| `scripts/deploy-local.ps1 -Reset`, then headless login `test`/`test` | deploy created; HTTP 200 with token. |
+
+Not verified: `iniciar.cmd` and the desktop (no GUI launch).
+
+## Local test deployment (2026-12-07)
+
+| Command | Result |
+|---|---|
+| `scripts/deploy-local.ps1 -RhemaVclRoot C:\Work\rhema-vcl -Reset`, then `-SkipBuild` | deploy folder created; second run succeeded on the existing database. |
+| Deployed API: login `test`/`test`, list customers and roles | login OK; 6 customers, 2 roles. |
+
+Not verified: `iniciar.cmd` and the desktop (no GUI launch).
+
 ## Refactor phase 6 (part 2) — feature generator, ADR-0006 (2026-12-07)
 
 `scripts/new_feature.py` copies the Customers slice; the old generators and

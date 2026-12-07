@@ -38,6 +38,8 @@ type
     ButtonDark: TRhemButton;
     ButtonLogout: TRhemButton;
     UserLabel: TLabel;
+    ButtonCollapse: TRhemButton;
+    procedure CollapseClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure NavigateClick(Sender: TObject);
@@ -53,6 +55,7 @@ type
     FRoute: string;
     FThemeMode: string;
     FPalette: string;
+    FCollapsed: Boolean;
     function RouteAllowed(const ARoute: string): Boolean;
     function FirstAllowedRoute: string;
     procedure ApplyMenuPermissions;
@@ -68,6 +71,9 @@ type
       const ASession: TSessionInfo; const AModules: TModuleRegistry);
     // Menu buttons in DFM order, for the shell and its tests.
     function NavButtons: TArray<TBlueprintNavButton>;
+    // Narrows the menu to icons only, with the captions as hints.
+    procedure SetSidebarCollapsed(const ACollapsed: Boolean);
+    property SidebarCollapsed: Boolean read FCollapsed;
   end;
 
 var
@@ -78,6 +84,7 @@ implementation
 {$R *.dfm}
 
 uses
+  Blueprint.Desktop.Core.NativeTheme,
   Winapi.Windows, System.SysUtils,
   Blueprint.Desktop.Shell.Login,
   Blueprint.Desktop.Shell.Session;
@@ -96,7 +103,8 @@ procedure TBlueprintMainForm.FormCreate(Sender: TObject);
 begin
   FThemeMode := 'light';
   FPalette := 'sage-green';
-  UserLabel.Font.Color := TRhemTheme.Tokens.TextMuted;
+  Color := TRhemTheme.Tokens.Background;
+  ThemeLabel(UserLabel);
   TRhemTheme.Configure(tmLight, rpSageGreen);
 end;
 
@@ -114,6 +122,86 @@ begin
   for I := 0 to ComponentCount - 1 do
     if Components[I] is TBlueprintNavButton then
       Result := Result + [TBlueprintNavButton(Components[I])];
+end;
+
+procedure TBlueprintMainForm.SetSidebarCollapsed(const ACollapsed: Boolean);
+const
+  // Logical (96 DPI) positions, matching the DFM.
+  ExpandedWidth = 220;
+  CollapsedWidth = 68;
+  ItemLeft = 12;
+  ItemWidth = 195;
+  HalfWidth = 94;
+  DarkLeft = 112;
+  ToggleLeft = 172;
+  FooterTop = 548;
+var
+  I, Left, Width: Integer;
+  Button: TRhemButton;
+begin
+  FCollapsed := ACollapsed;
+  Sidebar.DisableAlign;
+  try
+    if ACollapsed then
+    begin
+      Sidebar.Width := ScaleValue(CollapsedWidth);
+      Sidebar.Title := '';
+      Sidebar.TitleIcon := '';
+    end
+    else
+    begin
+      Sidebar.Width := ScaleValue(ExpandedWidth);
+      Sidebar.Title := 'Blueprint';
+      Sidebar.TitleIcon := 'layers';
+    end;
+    UserLabel.Visible := not ACollapsed;
+
+    for I := 0 to Sidebar.ControlCount - 1 do
+    begin
+      if not (Sidebar.Controls[I] is TRhemButton) then Continue;
+      Button := TRhemButton(Sidebar.Controls[I]);
+      if Button = ButtonCollapse then Continue;
+      Button.IconOnly := ACollapsed;
+      Button.Hint := Button.Caption;
+      Button.ShowHint := ACollapsed;
+      if ACollapsed then
+      begin
+        Width := Button.Height;
+        Left := (Sidebar.Width - Width) div 2;
+      end
+      else
+      begin
+        Left := ScaleValue(ItemLeft);
+        Width := ScaleValue(ItemWidth);
+        if (Button = ButtonLight) or (Button = ButtonDark) then
+          Width := ScaleValue(HalfWidth);
+        if Button = ButtonDark then
+          Left := ScaleValue(DarkLeft);
+      end;
+      Button.SetBounds(Left, Button.Top, Width, Button.Height);
+    end;
+
+    // The two theme buttons share a row only when there is room for it.
+    if ACollapsed then
+      ButtonLight.Top := ScaleValue(FooterTop - 44)
+    else
+      ButtonLight.Top := ScaleValue(FooterTop);
+
+    if ACollapsed then
+      ButtonCollapse.Left := (Sidebar.Width - ButtonCollapse.Width) div 2
+    else
+      ButtonCollapse.Left := ScaleValue(ToggleLeft);
+  finally
+    Sidebar.EnableAlign;
+  end;
+  Sidebar.Invalidate;
+end;
+
+procedure TBlueprintMainForm.CollapseClick(Sender: TObject);
+begin
+  SetSidebarCollapsed(not FCollapsed);
+  if FCollapsed then ButtonCollapse.Hint := 'Expand menu'
+  else ButtonCollapse.Hint := 'Collapse menu';
 end;
 
 function TBlueprintMainForm.RouteAllowed(const ARoute: string): Boolean;
@@ -170,7 +258,8 @@ begin
   FPalette := APalette;
   if SameText(AThemeMode, 'dark') then Mode := tmDark else Mode := tmLight;
   TRhemTheme.Configure(Mode, PaletteForCode(APalette));
-  UserLabel.Font.Color := TRhemTheme.Tokens.TextMuted;
+  Color := TRhemTheme.Tokens.Background;
+  ThemeLabel(UserLabel);
   // Themed controls are rebuilt by reopening the current screen.
   if FRoute <> '' then
     OpenRoute(FRoute);

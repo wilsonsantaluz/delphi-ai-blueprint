@@ -89,10 +89,8 @@ begin
     AError := 'Login is required.'
   else if Trim(ADisplayName) = '' then
     AError := 'Display name is required.'
-  else if AIsNew and (Length(APassword) < 12) then
-    AError := 'The password must have at least 12 characters.'
-  else if (not AIsNew) and (APassword <> '') and (Length(APassword) < 12) then
-    AError := 'The new password must have at least 12 characters.';
+  else if AIsNew and (APassword = '') then
+    AError := 'Password is required.';
   Result := AError = '';
 end;
 

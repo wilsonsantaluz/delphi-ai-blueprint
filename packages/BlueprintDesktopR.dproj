@@ -74,6 +74,7 @@
         <DCCReference Include="vcl.dcp"/>
         <DCCReference Include="RhemaVCLR.dcp"/>
         <DCCReference Include="..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas"/>
+        <DCCReference Include="..\src\desktop\Core\Blueprint.Desktop.Core.MetricCard.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

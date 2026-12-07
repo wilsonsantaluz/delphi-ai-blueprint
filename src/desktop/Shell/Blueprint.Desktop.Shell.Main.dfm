@@ -15,6 +15,11 @@ object BlueprintMainForm: TBlueprintMainForm
   OnDestroy = FormDestroy
   TextHeight = 15
   object Sidebar: TRhemCard
+    AlignWithMargins = True
+    Margins.Left = 12
+    Margins.Top = 12
+    Margins.Right = 0
+    Margins.Bottom = 12
     Left = 0
     Top = 0
     Width = 220
@@ -28,6 +33,21 @@ object BlueprintMainForm: TBlueprintMainForm
     Padding.Bottom = 16
     TabOrder = 0
     ExplicitHeight = 672
+    object ButtonCollapse: TRhemButton
+      Left = 172
+      Top = 14
+      Width = 36
+      Height = 36
+      Cursor = crHandPoint
+      Hint = 'Collapse menu'
+      ShowHint = True
+      Kind = bkGhost
+      IconOnly = True
+      IconName = 'collapse'
+      Caption = 'Menu'
+      TabOrder = 11
+      OnClick = CollapseClick
+    end
     object UserLabel: TLabel
       Left = 12
       Top = 500
@@ -176,6 +196,11 @@ object BlueprintMainForm: TBlueprintMainForm
     end
   end
   object ContentCard: TRhemCard
+    AlignWithMargins = True
+    Margins.Left = 12
+    Margins.Top = 12
+    Margins.Right = 12
+    Margins.Bottom = 12
     Left = 220
     Top = 0
     Width = 880

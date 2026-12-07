@@ -138,8 +138,6 @@ begin
   if (SeedLogin = '') or (SeedPassword = '') then
     raise EArgumentException.Create(
       'Bootstrap requires BLUEPRINT_ADMIN_LOGIN and BLUEPRINT_ADMIN_PASSWORD.');
-  if Length(SeedPassword) < 12 then
-    raise EArgumentException.Create('Bootstrap password must have at least 12 characters.');
   Request := Composition.CreateRequest('', NewCorrelationId);
   try
     UseCase := TBootstrapModule.BootstrapAdministrator(Request);
@@ -159,7 +157,7 @@ begin
   // Development builds report leaked objects on stderr when the server exits.
   ReportMemoryLeaksOnShutdown := True;
   {$ENDIF}
-  Port := 8080;
+  Port := 8095;
   if (ParamCount > 0) and not SameText(ParamStr(1), '--bootstrap') then
     if not TryStrToInt(ParamStr(1), Port) or (Port < 1) or (Port > 65535) then
       raise EArgumentException.Create('Port must be an integer from 1 to 65535.');

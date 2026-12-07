@@ -23,16 +23,20 @@ object DashboardView: TDashboardView
     TabOrder = 0
     ExplicitWidth = 882
     ExplicitHeight = 553
-    object MetricsHost: TPanel
+    object MetricsHost: TRhemCard
+      Variant = cvTransparent
+      Padding.Left = 0
+      Padding.Top = 0
+      Padding.Right = 0
+      Padding.Bottom = 0
       Left = 16
       Top = 16
       Width = 852
       Height = 104
       Align = alTop
-      BevelOuter = bvNone
       TabOrder = 0
       ExplicitWidth = 850
-      object MetricAudit: TRhemCard
+      object MetricAudit: TBlueprintMetricCard
         AlignWithMargins = True
         Left = 0
         Top = 0
@@ -42,6 +46,7 @@ object DashboardView: TDashboardView
         Margins.Top = 0
         Margins.Right = 12
         Margins.Bottom = 0
+        Tone = rtSuccess
         Title = '0'
         TitleIcon = 'list'
         Description = 'Audit events'
@@ -54,7 +59,7 @@ object DashboardView: TDashboardView
         Padding.Bottom = 16
         TabOrder = 0
       end
-      object MetricRoles: TRhemCard
+      object MetricRoles: TBlueprintMetricCard
         AlignWithMargins = True
         Left = 212
         Top = 0
@@ -64,6 +69,7 @@ object DashboardView: TDashboardView
         Margins.Top = 0
         Margins.Right = 12
         Margins.Bottom = 0
+        Tone = rtWarning
         Title = '0'
         TitleIcon = 'shield'
         Description = 'Roles'
@@ -76,7 +82,7 @@ object DashboardView: TDashboardView
         Padding.Bottom = 16
         TabOrder = 1
       end
-      object MetricUsers: TRhemCard
+      object MetricUsers: TBlueprintMetricCard
         AlignWithMargins = True
         Left = 424
         Top = 0
@@ -86,6 +92,7 @@ object DashboardView: TDashboardView
         Margins.Top = 0
         Margins.Right = 12
         Margins.Bottom = 0
+        Tone = rtInfo
         Title = '0'
         TitleIcon = 'user'
         Description = 'Users'
@@ -98,7 +105,7 @@ object DashboardView: TDashboardView
         Padding.Bottom = 16
         TabOrder = 2
       end
-      object MetricCustomers: TRhemCard
+      object MetricCustomers: TBlueprintMetricCard
         AlignWithMargins = True
         Left = 636
         Top = 0
@@ -106,8 +113,9 @@ object DashboardView: TDashboardView
         Height = 104
         Margins.Left = 0
         Margins.Top = 0
-        Margins.Right = 12
+        Margins.Right = 0
         Margins.Bottom = 0
+        Tone = rtAccent
         Title = '0'
         TitleIcon = 'users'
         Description = 'Customers'
@@ -162,11 +170,11 @@ object DashboardView: TDashboardView
         EmptyTitle = 'No audit events yet'
         EmptyDescription = 'Change a record to populate the audit trail.'
         Align = alClient
-        Header.AutoSizeIndex = 0
+        Header.AutoSizeIndex = 4
         Header.Background = clWhitesmoke
         Header.Height = 42
         Header.MainColumn = -1
-        Header.Options = [hoColumnResize, hoDblClickResize, hoHotTrack, hoOwnerDraw, hoVisible]
+        Header.Options = [hoAutoResize, hoColumnResize, hoDblClickResize, hoHotTrack, hoOwnerDraw, hoVisible]
         TabOrder = 1
         TreeOptions.AutoOptions = [toAutoDropExpand, toAutoScrollOnExpand, toAutoSort, toAutoTristateTracking, toAutoHideButtons, toAutoDeleteMovedNodes]
         TreeOptions.MiscOptions = [toFullRepaintOnResize, toWheelPanning]
@@ -185,7 +193,7 @@ object DashboardView: TDashboardView
             Position = 1
             Text = 'Action'
             FieldName = 'action'
-            Width = 170
+            Width = 150
           end
           item
             Position = 2
@@ -193,13 +201,13 @@ object DashboardView: TDashboardView
             FieldName = 'entity_type'
             Kind = ckTwoLine
             SecondaryField = 'entity_id'
-            Width = 180
+            Width = 170
           end
           item
             Position = 3
             Text = 'Actor'
             FieldName = 'actor_id'
-            Width = 180
+            Width = 130
           end
           item
             Position = 4

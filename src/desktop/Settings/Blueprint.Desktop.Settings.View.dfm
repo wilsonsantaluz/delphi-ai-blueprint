@@ -80,6 +80,7 @@ object SettingsView: TSettingsView
       Margins.Right = 0
       Margins.Bottom = 0
       object AboutText: TLabel
+        Transparent = True
         Align = alTop
         Height = 120
         AutoSize = False

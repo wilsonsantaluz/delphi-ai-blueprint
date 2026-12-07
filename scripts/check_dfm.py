@@ -5,7 +5,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BANNED = re.compile(r"(?im)^\s*(?:object|inherited)\s+\w+\s*:\s*(?:TStringGrid|TDBGrid|TListView|TActionList)\b")
+BANNED = re.compile(r"(?im)^\s*(?:object|inherited)\s+\w+\s*:\s*(?:TStringGrid|TDBGrid|TListView|TActionList|TPanel)\b")
 ROOT_OBJECT = re.compile(r"(?m)^(?:object|inherited)\s+(\w+)\s*:\s*(\w+)")
 NESTED_OBJECT = re.compile(r"(?m)^\s*(?:object|inherited)\s+\w+\s*:")
 ROOT_TAB_ORDER = re.compile(r"(?im)^\s*TabOrder\s*=")

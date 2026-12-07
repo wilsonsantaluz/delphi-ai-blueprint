@@ -36,6 +36,7 @@ requires
   RhemaVCLR;
 
 contains
-  Blueprint.Desktop.Core.NavButton in '..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas';
+  Blueprint.Desktop.Core.NavButton in '..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas',
+  Blueprint.Desktop.Core.MetricCard in '..\src\desktop\Core\Blueprint.Desktop.Core.MetricCard.pas';
 
 end.

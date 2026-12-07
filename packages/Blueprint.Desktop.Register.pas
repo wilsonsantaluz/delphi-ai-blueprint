@@ -10,11 +10,12 @@ implementation
 
 uses
   System.Classes,
+  Blueprint.Desktop.Core.MetricCard,
   Blueprint.Desktop.Core.NavButton;
 
 procedure Register;
 begin
-  RegisterComponents('Delphi AI Blueprint', [TBlueprintNavButton]);
+  RegisterComponents('Delphi AI Blueprint', [TBlueprintNavButton, TBlueprintMetricCard]);
 end;
 
 end.

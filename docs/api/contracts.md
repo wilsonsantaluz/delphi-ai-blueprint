@@ -1,6 +1,6 @@
 # HTTP API contracts
 
-Base: `/v1` on `http://127.0.0.1:8080` (loopback only). JSON encoded UTF-8. The
+Base: `/v1` on `http://127.0.0.1:8095` (loopback only). JSON encoded UTF-8. The
 server is a Dext v1.0.1 application (ADR 000); attribute controllers delegate to
 application use cases and never contain business rules. Every request owns its
 persistence context, transaction and identity; nothing is shared between worker
@@ -26,8 +26,7 @@ every authenticated route.
 
 There are no fixed production credentials. The first administrator is created
 by an explicit local bootstrap command using operator-supplied environment
-variables (`BLUEPRINT_ADMIN_LOGIN`, `BLUEPRINT_ADMIN_PASSWORD`, minimum 12
-characters); the password is never stored in plaintext and must be removed from
+variables (`BLUEPRINT_ADMIN_LOGIN`, `BLUEPRINT_ADMIN_PASSWORD`); the password is never stored in plaintext and must be removed from
 the environment afterwards.
 
 ## Routes

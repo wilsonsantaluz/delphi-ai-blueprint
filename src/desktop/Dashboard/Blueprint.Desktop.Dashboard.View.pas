@@ -6,9 +6,9 @@ unit Blueprint.Desktop.Dashboard.View;
 interface
 
 uses
+  Blueprint.Desktop.Core.MetricCard,
   System.Classes, System.SysUtils,
-  Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls,
-  RhemaVCL.Controls, RhemaVCL.DataGrid,
+  Vcl.Controls, Vcl.Forms, RhemaVCL.Controls, RhemaVCL.DataGrid,
   Blueprint.Desktop.Core.Screens,
   Blueprint.Desktop.Dashboard.Gateway,
   Blueprint.Desktop.Dashboard.Controller, VirtualTrees.BaseAncestorVCL,
@@ -17,15 +17,17 @@ uses
 type
   TDashboardView = class(TBlueprintFrame)
     PageBody: TRhemCard;
-    MetricsHost: TPanel;
-    MetricAudit: TRhemCard;
-    MetricRoles: TRhemCard;
-    MetricUsers: TRhemCard;
-    MetricCustomers: TRhemCard;
+    MetricsHost: TRhemCard;
+    MetricAudit: TBlueprintMetricCard;
+    MetricRoles: TBlueprintMetricCard;
+    MetricUsers: TBlueprintMetricCard;
+    MetricCustomers: TBlueprintMetricCard;
     ActivityCard: TRhemCard;
     ActivityPager: TRhemPagination;
     ActivityGrid: TRhemDataGrid;
     procedure ActivityQueryChanged(Sender: TObject);
+  protected
+    procedure Resize; override;
   private
     FController: TDashboardController;
     procedure Reload;
@@ -90,6 +92,23 @@ begin
   end;
   TGridBinder.Load<TActivityRow>(ActivityGrid, FController.Activity,
     'Loading recent activity...');
+end;
+
+procedure TDashboardView.Resize;
+const
+  Cards = 4;
+var
+  Gap, CardWidth: Integer;
+begin
+  inherited;
+  if MetricCustomers = nil then Exit; // still streaming
+  Gap := MetricAudit.Margins.Right;
+  CardWidth := (Width - PageBody.Padding.Left - PageBody.Padding.Right -
+    (Cards - 1) * Gap) div Cards;
+  MetricAudit.Width := CardWidth;
+  MetricRoles.Width := CardWidth;
+  MetricUsers.Width := CardWidth;
+  MetricCustomers.Width := CardWidth;
 end;
 
 procedure TDashboardView.ActivityQueryChanged(Sender: TObject);

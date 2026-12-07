@@ -41,6 +41,9 @@ type
 
 implementation
 
+uses
+  Blueprint.Desktop.Core.NativeTheme;
+
 {$R *.dfm}
 
 const
@@ -79,6 +82,9 @@ begin
   FController := TSettingsController.Create(
     TSettingsGateway.Create(Context.Connection));
 
+  ThemeLabel(LabelPalette);
+  ThemeLabel(AboutText);
+  ThemeNative(PaletteBox, 'DarkMode_CFD');
   PaletteBox.Items.Clear;
   for I := Low(PaletteNames) to High(PaletteNames) do
     PaletteBox.Items.Add(PaletteNames[I]);

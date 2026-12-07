@@ -10,6 +10,14 @@ Visual dependency: [rhema-vcl v0.1.2](https://github.com/wilsonsantaluz/rhema-vc
 - Button hierarchy: primary Save/New, secondary Cancel, danger Delete. Provide hover, focus and disabled feedback supported by library.
 - Keep concise labels, tooltips, keyboard access, orderly tab sequence, high-DPI text visibility and readable contrast.
 - Avoid raw `TPanel`/plain `TListView` for new main screens when Rhema substitutes exist.
+## Spacing (mandatory)
+
+- Surfaces never touch: cards that share a row or column are separated by 12 or 16 px (`AlignWithMargins`), and a window keeps 16 px around its cards.
+- Card content has at least 16 px padding (32 px on dialogs such as sign-in).
+- Cards in a row share the available width; the last one must not be clipped when the window shrinks.
+- Layout containers are `TRhemCard` with `Variant = cvTransparent`. `TPanel` is forbidden (`scripts/check_dfm.py`): it ignores the theme and shows light strips in dark mode.
+- Unthemed VCL surfaces (`TScrollBox`, `TCheckListBox`, `TLabel`) take their colors from `TRhemTheme.Tokens`.
+
 - Do not hardcode accent colors in individual forms or DFM files.
 - Tiny visual change: deterministic DFM lint and incremental desktop compile; no API/database rebuild. Full visual evidence only at a human-approved checkpoint.
 

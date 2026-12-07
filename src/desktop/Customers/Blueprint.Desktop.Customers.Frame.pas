@@ -8,7 +8,7 @@ interface
 
 uses
   System.Classes, System.SysUtils,
-  Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Vcl.StdCtrls,
+  Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
   RhemaVCL.Controls, RhemaVCL.DataGrid, RhemaVCL.Dialog,
   Blueprint.Desktop.Core.Screens,
   Blueprint.Desktop.Customers.Gateway,
@@ -19,7 +19,7 @@ uses
 type
   TCustomersFrame = class(TBlueprintFrame)
     PageBody: TRhemCard;
-    QueryHost: TPanel;
+    QueryHost: TRhemCard;
     ToolbarCard: TRhemCard;
     SearchBox: TRhemSearchBox;
     ButtonRefresh: TRhemButton;
@@ -37,7 +37,7 @@ type
     EditEmail: TEdit;
     FieldName: TRhemFormField;
     EditName: TEdit;
-    SaveBar: TPanel;
+    SaveBar: TRhemCard;
     ButtonSave: TRhemButton;
     ButtonCancel: TRhemButton;
     procedure NewClick(Sender: TObject);
@@ -66,7 +66,8 @@ implementation
 {$R *.dfm}
 
 uses
-  Blueprint.Desktop.Core.Grid;
+  Blueprint.Desktop.Core.NativeTheme,
+  RhemaVCL.Theme, Blueprint.Desktop.Core.Grid;
 
 class function TCustomersFrame.Descriptor: TScreenDescriptor;
 begin
@@ -106,6 +107,8 @@ begin
   EditorCard.Title := 'New customer';
   if not AIsNew then EditorCard.Title := 'Edit customer';
   EditorCard.Visible := True;
+  EditorScroll.Color := TRhemTheme.Tokens.Surface;
+  ThemeNative(EditorScroll);
   QueryHost.Visible := False;
   EditName.SetFocus;
 end;

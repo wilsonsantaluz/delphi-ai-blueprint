@@ -3,7 +3,8 @@ param(
   [string]$Database = '',
   [string]$ApiExe = '',
   [string]$DesktopExe = '',
-  [int]$Port = 8080
+  [int]$Port = 8095,
+  [string]$LogDir = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -29,7 +30,7 @@ if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyCon
   throw "Port $Port is already in use. Stop the other server or pass -Port."
 }
 
-$logDir = Join-Path $root 'build\demo'
+if (-not $LogDir) { $LogDir = Join-Path $root 'build\demo' }
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $outLog = Join-Path $logDir 'api.out.log'
 $errLog = Join-Path $logDir 'api.err.log'

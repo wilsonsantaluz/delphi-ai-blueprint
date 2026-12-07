@@ -7,7 +7,7 @@ interface
 
 uses
   System.Classes, System.SysUtils,
-  Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.CheckLst,
+  Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.CheckLst,
   RhemaVCL.Controls, RhemaVCL.DataGrid, RhemaVCL.Dialog,
   Blueprint.Desktop.Core.Screens,
   Blueprint.Desktop.Users.Gateway,
@@ -18,7 +18,7 @@ uses
 type
   TUsersFrame = class(TBlueprintFrame)
     PageBody: TRhemCard;
-    QueryHost: TPanel;
+    QueryHost: TRhemCard;
     ToolbarCard: TRhemCard;
     SearchBox: TRhemSearchBox;
     ButtonRefresh: TRhemButton;
@@ -31,14 +31,16 @@ type
     EditorScroll: TScrollBox;
     RolesList: TCheckListBox;
     LabelRoles: TLabel;
+    ActiveRow: TRhemCard;
     CheckActive: TCheckBox;
+    LabelActive: TLabel;
     FieldPassword: TRhemFormField;
     EditPassword: TEdit;
     FieldDisplayName: TRhemFormField;
     EditDisplayName: TEdit;
     FieldLogin: TRhemFormField;
     EditLogin: TEdit;
-    SaveBar: TPanel;
+    SaveBar: TRhemCard;
     ButtonSave: TRhemButton;
     ButtonCancel: TRhemButton;
     procedure NewClick(Sender: TObject);
@@ -48,6 +50,7 @@ type
     procedure SaveClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
     procedure QueryChanged(Sender: TObject);
+    procedure LabelActiveClick(Sender: TObject);
   private
     FController: TUsersController;
     FRoleIds: TArray<string>;
@@ -67,7 +70,8 @@ implementation
 {$R *.dfm}
 
 uses
-  Blueprint.Desktop.Core.Grid;
+  Blueprint.Desktop.Core.NativeTheme,
+  RhemaVCL.Theme, Blueprint.Desktop.Core.Grid;
 
 class function TUsersFrame.Descriptor: TScreenDescriptor;
 begin
@@ -145,6 +149,12 @@ begin
   if AIsNew then EditorCard.Title := 'New user'
   else EditorCard.Title := 'Edit user';
   EditorCard.Visible := True;
+  EditorScroll.Color := TRhemTheme.Tokens.Surface;
+  ThemeNative(EditorScroll);
+  RolesList.Color := TRhemTheme.Tokens.InputBackground;
+  ThemeNative(RolesList);
+  ThemeLabel(LabelRoles);
+  ThemeLabel(LabelActive, False);
   QueryHost.Visible := False;
   EditLogin.SetFocus;
 end;
@@ -251,6 +261,11 @@ begin
       Inc(N);
     end;
   SetLength(Result, N);
+end;
+
+procedure TUsersFrame.LabelActiveClick(Sender: TObject);
+begin
+  CheckActive.Checked := not CheckActive.Checked;
 end;
 
 end.

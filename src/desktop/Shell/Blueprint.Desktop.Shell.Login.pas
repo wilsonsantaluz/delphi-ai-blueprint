@@ -13,6 +13,10 @@ uses
 
 type
   TLoginForm = class(TForm)
+    BrandCard: TRhemCard;
+    BrandUsers: TLabel;
+    BrandAudit: TLabel;
+    BrandSessions: TLabel;
     Card: TRhemCard;
     FieldLogin: TRhemFormField;
     EditLogin: TEdit;
@@ -46,6 +50,7 @@ implementation
 {$R *.dfm}
 
 uses
+  Blueprint.Desktop.Core.NativeTheme,
   System.SysUtils, System.UITypes, Winapi.Windows, Vcl.Graphics, RhemaVCL.Theme,
   Blueprint.Desktop.Shell.Session;
 
@@ -80,11 +85,14 @@ end;
 
 procedure TLoginForm.FormCreate(Sender: TObject);
 begin
+  Color := TRhemTheme.Tokens.Background;
   ErrorBadge.Visible := False;
   ErrorBadge.Tone := rtDanger;
   ErrorBadge.Style := ssPill;
-  ServerLabel.Font.Color := TRhemTheme.Tokens.TextMuted;
-  EditPassword.PasswordChar := '*';
+  ThemeLabel(BrandUsers);
+  ThemeLabel(BrandAudit);
+  ThemeLabel(BrandSessions);
+  ThemeLabel(ServerLabel);
   ActiveControl := EditLogin;
 end;
 

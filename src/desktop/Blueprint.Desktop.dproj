@@ -95,6 +95,9 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
+        <RcCompile Include="Blueprint.Desktop.Themes.rc">
+            <Form>Blueprint.Desktop.Themes.res</Form>
+        </RcCompile>
         <DCCReference Include="Audit\Blueprint.Desktop.Audit.Controller.pas"/>
         <DCCReference Include="Audit\Blueprint.Desktop.Audit.Gateway.pas"/>
         <DCCReference Include="Audit\Blueprint.Desktop.Audit.List.pas">
@@ -105,7 +108,9 @@
         <DCCReference Include="Core\Blueprint.Desktop.Core.Errors.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.Grid.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.Http.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.MetricCard.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.Modules.pas"/>
+        <DCCReference Include="Core\Blueprint.Desktop.Core.NativeTheme.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.NavButton.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.Paging.pas"/>
         <DCCReference Include="Core\Blueprint.Desktop.Core.Records.pas"/>
