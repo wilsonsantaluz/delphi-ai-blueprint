@@ -80,18 +80,18 @@ never do (`scripts/test_check_architecture.py`).
 
 | Rule | Check | Mode |
 |---|---|---|
-| R1 | ring direction (§1) on interface and implementation `uses` | report → enforce in phase 6 |
-| R2 | Core references no feature and declares no entity-named type (§2) | report → enforce |
-| R3 | single-feature rule outside registration points, by `uses` **and** declared entity types (§2) | report → enforce |
-| R4 | cross-feature only through §4 | report → enforce |
-| R5 | folder ⇔ namespace | report → enforce |
+| R1 | ring direction (§1) on interface and implementation `uses` | **enforce** |
+| R2 | Core references no feature and declares no entity-named type (§2) | **enforce** |
+| R3 | single-feature rule outside registration points, by `uses` **and** declared entity types (§2) | **enforce** |
+| R4 | cross-feature only through §4 | **enforce** |
+| R5 | folder ⇔ namespace | **enforce** |
 | R6 | forbidden libraries per ring (§3), all five rings | **enforce** |
-| R7 | every unit on disk is a `DCCReference` of a project | report → enforce |
-| R8 | every concrete frame has a DFM and a controller in its feature | report → enforce |
+| R7 | every unit on disk is a `DCCReference` of a project | **enforce** |
+| R8 | every concrete frame has a DFM and a controller in its feature | **enforce** |
 | R9 | object created into a field and never freed (no owner, no interface pin) | report (heuristic) |
 | R10 | unit > 400 lines or class > 15 public methods | report (warning only, never the sole criterion) |
-| R11 | unit dependency cycles | report → enforce |
-| R12 | desktop controllers using transport, API controllers using infrastructure | report → enforce |
+| R11 | unit dependency cycles | **enforce** |
+| R12 | desktop controllers using transport, API controllers using infrastructure | **enforce** |
 | AGG | historical aggregate unit names | **enforce** |
 
 `scripts/check_dfm.py` additionally rejects form-only properties in frame DFMs.

@@ -17,6 +17,21 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 6 (part 1) — per-feature tests, blocking rules (2026-12-07)
+
+Checker rules R1–R5, R7, R8, R11 and R12 are now `enforce` (R9 and R10 stay
+`report`). `Blueprint.Management.Tests` was split into one fixture per feature
+with shared fakes; the 16 test methods are unchanged.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target CoreTests -RhemaVclRoot C:\Work\rhema-vcl -Run` | **38 found, 38 passed, 0 leaked**. |
+| `python scripts/validate.py fast` | **FAST PASS**; architecture findings: none. |
+
+**Still open in phase 6:** the feature generator for this structure
+(`new_module.py`/`new_screen.py` still emit the old `src/generated` layout) with
+a compiled generated sample.
+
 ## Refactor phase 5 — feature-first infrastructure (2026-12-07)
 
 `Blueprint.Infrastructure.Management`, `.Persistence` and `.Passwords` were

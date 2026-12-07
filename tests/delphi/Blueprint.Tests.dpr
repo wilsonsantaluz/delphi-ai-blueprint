@@ -59,7 +59,12 @@ uses
   Blueprint.Application.Users.Validation in '..\..\src\application\Users\Blueprint.Application.Users.Validation.pas',
   Blueprint.Domain.Tests in 'Blueprint.Domain.Tests.pas',
   Blueprint.Application.Tests in 'Blueprint.Application.Tests.pas',
-  Blueprint.Management.Tests in 'Blueprint.Management.Tests.pas',
+  Blueprint.Tests.Fakes in 'Support\Blueprint.Tests.Fakes.pas',
+  Blueprint.Bootstrap.Tests in 'Bootstrap\Blueprint.Bootstrap.Tests.pas',
+  Blueprint.Identity.Tests in 'Identity\Blueprint.Identity.Tests.pas',
+  Blueprint.Users.Tests in 'Users\Blueprint.Users.Tests.pas',
+  Blueprint.Roles.Tests in 'Roles\Blueprint.Roles.Tests.pas',
+  Blueprint.Preferences.Tests in 'Preferences\Blueprint.Preferences.Tests.pas',
   Blueprint.Tests.LeakMonitor in 'Blueprint.Tests.LeakMonitor.pas';
 
 var

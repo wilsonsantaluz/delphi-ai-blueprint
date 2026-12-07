@@ -122,7 +122,12 @@
     <DCCReference Include="..\..\src\application\Users\Blueprint.Application.Users.Validation.pas"/>
     <DCCReference Include="Blueprint.Domain.Tests.pas"/>
     <DCCReference Include="Blueprint.Application.Tests.pas"/>
-    <DCCReference Include="Blueprint.Management.Tests.pas"/>
+    <DCCReference Include="Support\Blueprint.Tests.Fakes.pas"/>
+    <DCCReference Include="Bootstrap\Blueprint.Bootstrap.Tests.pas"/>
+    <DCCReference Include="Identity\Blueprint.Identity.Tests.pas"/>
+    <DCCReference Include="Users\Blueprint.Users.Tests.pas"/>
+    <DCCReference Include="Roles\Blueprint.Roles.Tests.pas"/>
+    <DCCReference Include="Preferences\Blueprint.Preferences.Tests.pas"/>
     <DCCReference Include="Blueprint.Tests.LeakMonitor.pas"/>
     <BuildConfiguration Include="Base">
       <Key>Base</Key>

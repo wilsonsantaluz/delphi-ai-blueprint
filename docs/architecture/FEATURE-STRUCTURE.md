@@ -104,7 +104,7 @@ goes into the legacy unit, and the commit says so.
 | ~~`Blueprint.Desktop.Grid.Adapter`~~ | `ShowCustomers`, `ShowUsers`, … in one class | **removed** (phase 2): `Desktop.Core.Grid` + `Desktop.<Feature>.Grid` |
 | ~~`Blueprint.Desktop.Main`~~ | `case` tables over screen numbers, palette mapping | **removed** (phase 2): `Desktop.Shell.Main` + `Desktop.Core.Screens` + `Desktop.Modules`; palette → `Settings` |
 | ~~`Blueprint.Desktop.Navigation`~~ | title/icon `case` tables | **removed** (phase 2): data in `TScreenDescriptor` |
-| `tests/delphi/Blueprint.Management.Tests` | one fixture for six features | `tests/delphi/<Feature>/…` |
+| ~~`tests/delphi/Blueprint.Management.Tests`~~ | one fixture for six features | **removed** (phase 6): `tests/delphi/<Feature>/` + `tests/delphi/Support/Blueprint.Tests.Fakes` |
 | `scripts/new_module.py`, `scripts/new_screen.py` | generate a different layout, no registration, output to `src/generated` | one feature generator for this structure (see the `delphi-feature-scaffolding` skill) |
 
 Flat folders (`src/domain`, `src/application`, …) are moved into

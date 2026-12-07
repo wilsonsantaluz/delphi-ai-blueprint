@@ -5,20 +5,20 @@ every rule mode in one place. Additions to ALLOWED_CROSS_FEATURE need a reason.
 """
 
 # Rule modes. "enforce" fails `validate.py fast`; "report" only prints.
-# Phase 6 of the refactor switches every rule to "enforce".
+# R9 is a heuristic and R10 a size warning: both stay "report".
 RULE_MODES = {
-    "R1": "report",   # ring direction
-    "R2": "report",   # Core references no feature / names no entity
-    "R3": "report",   # single-feature rule (aggregators)
-    "R4": "report",   # cross-feature only through ALLOWED_CROSS_FEATURE
-    "R5": "report",   # folder <-> namespace
+    "R1": "enforce",  # ring direction
+    "R2": "enforce",  # Core references no feature / names no entity
+    "R3": "enforce",  # single-feature rule (aggregators)
+    "R4": "enforce",  # cross-feature only through ALLOWED_CROSS_FEATURE
+    "R5": "enforce",  # folder <-> namespace
     "R6": "enforce",  # forbidden libraries per ring
-    "R7": "report",   # every source unit is a DCCReference of a project
-    "R8": "report",   # every frame has a DFM and a controller in its feature
+    "R7": "enforce",  # every source unit is a DCCReference of a project
+    "R8": "enforce",  # every frame has a DFM and a controller in its feature
     "R9": "report",   # object created into a field without a release
     "R10": "report",  # unit/class size (warning, never the only criterion)
-    "R11": "report",  # unit dependency cycles
-    "R12": "report",  # controllers reach transport/infrastructure directly
+    "R11": "enforce", # unit dependency cycles
+    "R12": "enforce", # controllers reach transport/infrastructure directly
     "AGG": "enforce", # historical aggregate unit names
 }
 
