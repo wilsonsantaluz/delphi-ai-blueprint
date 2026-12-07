@@ -1,21 +1,132 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <ProjectGuid>{7527BC90-C4ED-4495-806C-C7C52A9004E1}</ProjectGuid>
-    <ProjectVersion>20.3</ProjectVersion><FrameworkType>VCL</FrameworkType>
-    <MainSource>Blueprint.Persistence.Tests.dpr</MainSource><AppType>Console</AppType>
+    <ProjectVersion>20.4</ProjectVersion>
+    <FrameworkType>VCL</FrameworkType>
+    <Base>True</Base>
     <Config Condition="'$(Config)'==''">Release</Config>
     <Platform Condition="'$(Platform)'==''">Win32</Platform>
-    <Base>true</Base><TargetedPlatforms>1</TargetedPlatforms>
-    <DCC_Namespace>System;System.Win;Winapi;Vcl;Data;Xml</DCC_Namespace>
-    <DCC_UnitSearchPath>..\..\src\infrastructure;..\..\build\deps\trysil\Trysil;..\..\build\deps\trysil\Trysil\Data;..\..\build\deps\trysil\Trysil\Data\FireDAC;..\..\build\deps\trysil\Trysil\Data\SqlSyntax;..\..\src\domain;..\..\src\application;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <ProjectName Condition="'$(ProjectName)'==''">Blueprint.Persistence.Tests</ProjectName>
+    <TargetedPlatforms>1</TargetedPlatforms>
+    <AppType>Console</AppType>
+    <MainSource>Blueprint.Persistence.Tests.dpr</MainSource>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
+    <Base_Win32>true</Base_Win32>
+    <CfgParent>Base</CfgParent>
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_1)'!=''">
+    <Cfg_1>true</Cfg_1>
+    <CfgParent>Base</CfgParent>
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win32)'!=''">
+    <Cfg_1_Win32>true</Cfg_1_Win32>
+    <CfgParent>Cfg_1</CfgParent>
+    <Cfg_1>true</Cfg_1>
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_2)'!=''">
+    <Cfg_2>true</Cfg_2>
+    <CfgParent>Base</CfgParent>
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win32)'!=''">
+    <Cfg_2_Win32>true</Cfg_2_Win32>
+    <CfgParent>Cfg_2</CfgParent>
+    <Cfg_2>true</Cfg_2>
+    <Base>true</Base>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Base)'!=''">
     <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
     <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
     <DCC_DebugInformation>0</DCC_DebugInformation>
+    <DCC_Namespace>System;System.Win;Winapi;Vcl;Data;Xml;$(DCC_Namespace)</DCC_Namespace>
+    <DCC_UnitSearchPath>..\..\src\infrastructure;..\..\build\deps\trysil\Trysil;..\..\build\deps\trysil\Trysil\Data;..\..\build\deps\trysil\Trysil\Data\FireDAC;..\..\build\deps\trysil\Trysil\Data\SqlSyntax;..\..\src\domain;..\..\src\application;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+    <SanitizedProjectName>Blueprint.Persistence.Tests</SanitizedProjectName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Cfg_1)'!=''">
+    <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
+    <DCC_DebugDCUs>true</DCC_DebugDCUs>
+    <DCC_Optimize>false</DCC_Optimize>
+    <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+    <DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
+    <DCC_RemoteDebug>true</DCC_RemoteDebug>
+    <DCC_IntegerOverflowCheck>true</DCC_IntegerOverflowCheck>
+    <DCC_RangeChecking>true</DCC_RangeChecking>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Cfg_2)'!=''">
+    <DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
+    <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
+    <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+    <DCC_DebugInformation>0</DCC_DebugInformation>
   </PropertyGroup>
   <ItemGroup>
-    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>
-    <BuildConfiguration Include="Release"><Key>Base</Key></BuildConfiguration>
+    <DelphiCompile Include="$(MainSource)">
+      <MainSource>MainSource</MainSource>
+    </DelphiCompile>
+    <DCCReference Include="..\..\src\domain\Audit\Blueprint.Domain.Audit.Events.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Audit.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Errors.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Identity.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Paging.pas"/>
+    <DCCReference Include="..\..\src\domain\Core\Blueprint.Domain.Core.Persistence.pas"/>
+    <DCCReference Include="..\..\src\domain\Customers\Blueprint.Domain.Customers.Customer.pas"/>
+    <DCCReference Include="..\..\src\domain\Customers\Blueprint.Domain.Customers.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Dashboard\Blueprint.Domain.Dashboard.Counts.pas"/>
+    <DCCReference Include="..\..\src\domain\Identity\Blueprint.Domain.Identity.Permissions.pas"/>
+    <DCCReference Include="..\..\src\domain\Identity\Blueprint.Domain.Identity.Sessions.pas"/>
+    <DCCReference Include="..\..\src\domain\Logs\Blueprint.Domain.Logs.SystemLog.pas"/>
+    <DCCReference Include="..\..\src\domain\Preferences\Blueprint.Domain.Preferences.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Roles\Blueprint.Domain.Roles.Repository.pas"/>
+    <DCCReference Include="..\..\src\domain\Roles\Blueprint.Domain.Roles.Role.pas"/>
+    <DCCReference Include="..\..\src\domain\Users\Blueprint.Domain.Users.Account.pas"/>
+    <DCCReference Include="..\..\src\domain\Users\Blueprint.Domain.Users.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Audit\Blueprint.Infrastructure.Audit.Queries.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Core\Blueprint.Infrastructure.Core.Persistence.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Core\Blueprint.Infrastructure.Core.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Customers\Blueprint.Infrastructure.Customers.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Dashboard\Blueprint.Infrastructure.Dashboard.Queries.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Identity\Blueprint.Infrastructure.Identity.Passwords.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Identity\Blueprint.Infrastructure.Identity.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Logs\Blueprint.Infrastructure.Logs.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Preferences\Blueprint.Infrastructure.Preferences.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Roles\Blueprint.Infrastructure.Roles.Repository.pas"/>
+    <DCCReference Include="..\..\src\infrastructure\Users\Blueprint.Infrastructure.Users.Repository.pas"/>
+    <DCCReference Include="Blueprint.Persistence.Tests.Cases.pas"/>
+    <DCCReference Include="Blueprint.Tests.LeakMonitor.pas"/>
+    <BuildConfiguration Include="Base">
+      <Key>Base</Key>
+    </BuildConfiguration>
+    <BuildConfiguration Include="Debug">
+      <Key>Cfg_1</Key>
+      <CfgParent>Base</CfgParent>
+    </BuildConfiguration>
+    <BuildConfiguration Include="Release">
+      <Key>Cfg_2</Key>
+      <CfgParent>Base</CfgParent>
+    </BuildConfiguration>
   </ItemGroup>
-  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" />
+  <ProjectExtensions>
+    <Borland.Personality>Delphi.Personality.12</Borland.Personality>
+    <Borland.ProjectType>Application</Borland.ProjectType>
+    <BorlandProject>
+      <Delphi.Personality>
+        <Source>
+          <Source Name="MainSource">Blueprint.Persistence.Tests.dpr</Source>
+        </Source>
+      </Delphi.Personality>
+      <Platforms>
+        <Platform value="Win32">True</Platform>
+      </Platforms>
+    </BorlandProject>
+    <ProjectFileVersion>12</ProjectFileVersion>
+  </ProjectExtensions>
+  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+  <Import Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj" Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')"/>
+  <Import Project="$(MSBuildProjectName).deployproj" Condition="Exists('$(MSBuildProjectName).deployproj')"/>
 </Project>
-

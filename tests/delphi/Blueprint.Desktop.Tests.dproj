@@ -1,0 +1,146 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{97E56E7A-41AD-424B-AA31-4B8872F26A95}</ProjectGuid>
+        <ProjectVersion>20.4</ProjectVersion>
+        <FrameworkType>VCL</FrameworkType>
+        <Base>True</Base>
+        <Config Condition="'$(Config)'==''">Release</Config>
+        <Platform Condition="'$(Platform)'==''">Win32</Platform>
+        <ProjectName Condition="'$(ProjectName)'==''">Blueprint.Desktop.Tests</ProjectName>
+        <TargetedPlatforms>1</TargetedPlatforms>
+        <AppType>Console</AppType>
+        <MainSource>Blueprint.Desktop.Tests.dpr</MainSource>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_2)'!=''">
+        <Cfg_2>true</Cfg_2>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_DcuOutput>..\..\build\Win32\dcu</DCC_DcuOutput>
+        <DCC_ExeOutput>..\..\build\Win32\bin</DCC_ExeOutput>
+        <DCC_DebugInformation>0</DCC_DebugInformation>
+        <DCC_Namespace>System;System.Win;Winapi;Vcl;Vcl.Imaging;Data;Xml;$(DCC_Namespace)</DCC_Namespace>
+        <DCC_UnitSearchPath>$(RHEMA_VCL_ROOT)\source;$(RHEMA_VCL_ROOT)\build\Win32\dcu;$(RHEMA_VCL_ROOT)\build\deps\Virtual-TreeView\Source;..\..\src\desktop;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <SanitizedProjectName>Blueprint_Desktop_Tests</SanitizedProjectName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
+        <DCC_Optimize>false</DCC_Optimize>
+        <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2)'!=''">
+        <DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
+        <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
+        <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+        <DCC_DebugInformation>0</DCC_DebugInformation>
+    </PropertyGroup>
+    <ItemGroup>
+        <DelphiCompile Include="$(MainSource)">
+            <MainSource>MainSource</MainSource>
+        </DelphiCompile>
+        <DCCReference Include="..\..\src\desktop\Audit\Blueprint.Desktop.Audit.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Audit\Blueprint.Desktop.Audit.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Audit\Blueprint.Desktop.Audit.List.pas">
+            <Form>AuditList</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Blueprint.Desktop.Modules.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Errors.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Grid.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Http.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.MetricCard.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Modules.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.NativeTheme.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Paging.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Records.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Screens.pas"/>
+        <DCCReference Include="..\..\src\desktop\Core\Blueprint.Desktop.Core.Session.pas"/>
+        <DCCReference Include="..\..\src\desktop\Customers\Blueprint.Desktop.Customers.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Customers\Blueprint.Desktop.Customers.Frame.pas">
+            <Form>CustomersFrame</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Customers\Blueprint.Desktop.Customers.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Dashboard\Blueprint.Desktop.Dashboard.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Dashboard\Blueprint.Desktop.Dashboard.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Dashboard\Blueprint.Desktop.Dashboard.View.pas">
+            <Form>DashboardView</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Logs\Blueprint.Desktop.Logs.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Logs\Blueprint.Desktop.Logs.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Logs\Blueprint.Desktop.Logs.List.pas">
+            <Form>LogsList</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Roles\Blueprint.Desktop.Roles.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Roles\Blueprint.Desktop.Roles.Frame.pas">
+            <Form>RolesFrame</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Roles\Blueprint.Desktop.Roles.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Settings\Blueprint.Desktop.Settings.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Settings\Blueprint.Desktop.Settings.Gateway.pas"/>
+        <DCCReference Include="..\..\src\desktop\Settings\Blueprint.Desktop.Settings.View.pas">
+            <Form>SettingsView</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Shell\Blueprint.Desktop.Shell.Login.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Shell\Blueprint.Desktop.Shell.Login.pas">
+            <Form>LoginForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Shell\Blueprint.Desktop.Shell.Main.pas">
+            <Form>BlueprintMainForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Shell\Blueprint.Desktop.Shell.Session.pas"/>
+        <DCCReference Include="..\..\src\desktop\Users\Blueprint.Desktop.Users.Controller.pas"/>
+        <DCCReference Include="..\..\src\desktop\Users\Blueprint.Desktop.Users.Frame.pas">
+            <Form>UsersFrame</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\src\desktop\Users\Blueprint.Desktop.Users.Gateway.pas"/>
+        <DCCReference Include="Blueprint.Tests.LeakMonitor.pas"/>
+        <DCCReference Include="Blueprint.Desktop.Ownership.Tests.pas"/>
+        <DCCReference Include="Blueprint.Desktop.Controllers.Tests.pas"/>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Release">
+            <Key>Cfg_2</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Delphi.Personality.12</Borland.Personality>
+        <Borland.ProjectType>Application</Borland.ProjectType>
+        <BorlandProject>
+            <Delphi.Personality>
+                <Source>
+                    <Source Name="MainSource">Blueprint.Desktop.Tests.dpr</Source>
+                </Source>
+            </Delphi.Personality>
+            <Platforms>
+                <Platform value="Win32">True</Platform>
+                <Platform value="Win64">False</Platform>
+            </Platforms>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+</Project>

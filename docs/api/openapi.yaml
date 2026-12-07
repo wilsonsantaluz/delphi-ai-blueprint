@@ -3,14 +3,14 @@ info:
   title: Delphi AI Blueprint API
   version: 1.0.0
   description: |
-    Horse API for the Delphi AI Blueprint demo. Loopback-only development
+    Dext API for the Delphi AI Blueprint demo. Loopback-only development
     service. Every request is authenticated with a bearer session token except
     /health and /v1/auth/login. Permissions are deny-by-default and listed in
     docs/api/contracts.md.
   license:
     name: MIT
 servers:
-  - url: http://127.0.0.1:8080
+  - url: http://127.0.0.1:8095
     description: Local default port
 security:
   - bearerAuth: []

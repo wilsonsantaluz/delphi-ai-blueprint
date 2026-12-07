@@ -32,10 +32,12 @@ def static() -> None:
     for path in (ROOT / "src").rglob("*"):
         if path.name in {"RhemaVCL.Icons.res", "RhemaVCL.Palette.dcr"}:
             raise RuntimeError(f"Rhema assets must remain external: {path}")
-    cmd(sys.executable, str(SCRIPTS / "check_architecture.py"))
+    cmd(sys.executable, str(SCRIPTS / "test_check_architecture.py"))
+    cmd(sys.executable, str(SCRIPTS / "check_architecture.py"), "--quiet")
     cmd(sys.executable, str(SCRIPTS / "check_dfm.py"))
+    cmd(sys.executable, str(SCRIPTS / "sync_project_units.py"), "--check")
     cmd(sys.executable, str(SCRIPTS / "check_icons.py"))
-    cmd(sys.executable, str(SCRIPTS / "new_module.py"), "--name", "StaticExample", "--route", "static-example", "--dry-run")
+    cmd(sys.executable, str(SCRIPTS / "new_feature.py"), "--name", "StaticExample", "--plural", "StaticExamples", "--dry-run")
     print("FAST PASS: source, boundaries and generator; no compiler invoked.", flush=True)
 
 def require(name: str, env: str) -> Path:
@@ -78,15 +80,14 @@ def integration() -> None:
         "-ApiExe", str(api),
         "-DesktopExe", str(desktop),
     ]
-    if os.environ.get("BLUEPRINT_SKIP_DESKTOP") == "1":
-        args.append("-SkipDesktop")
+    args.append("-SkipDesktop")
     try:
         cmd(*args)
     except subprocess.CalledProcessError as e:
         raise RuntimeError(
             f"Integration runner failed (exit {e.returncode}); see the PASS/FAIL lines above."
         ) from e
-    print("FULL PASS: static checks, DUnitX, disposable Firebird, live API and desktop launch.", flush=True)
+    print("FULL PASS: static checks, DUnitX, disposable Firebird, live API; desktop launch excluded (manual only).", flush=True)
 
 def main() -> int:
     p = argparse.ArgumentParser()

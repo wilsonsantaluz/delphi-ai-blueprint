@@ -2,11 +2,11 @@
 
 **Build better Delphi applications. Spend fewer tokens.**
 
-![Status: working demo](https://img.shields.io/badge/status-working%20demo-0f766e) [![Delphi 13](https://img.shields.io/badge/Delphi-13%20Florence-0f766e)](https://www.embarcadero.com/products/delphi) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Status: migration in progress](https://img.shields.io/badge/status-migration%20in%20progress-b45309) [![Delphi 13](https://img.shields.io/badge/Delphi-13%20Florence-0f766e)](https://www.embarcadero.com/products/delphi) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-An open-source reference application for **Delphi 13 VCL + Horse + Trysil + Firebird 5 Embedded + Rhema VCL**. It demonstrates a modular monolith with request-scoped persistence, use cases, REST controllers, desktop MVC, RBAC, audit and technical logs, versioned migrations, optimistic concurrency and token-efficient agent workflows.
+An open-source reference application for **Delphi 13 VCL + Dext + Trysil + Firebird 5 Embedded + Rhema VCL**. It demonstrates a modular monolith with request-scoped persistence, per-operation use cases, Dext attribute controllers, per-screen desktop MVC, RBAC, audit and technical logs, versioned migrations, optimistic concurrency and token-efficient agent workflows.
 
-**Status:** a working Windows demo, not a production ERP. Delphi 13 Release/Win32 builds, **38** DUnitX core tests, **6** real Firebird persistence tests, **5** migration scenarios, and **52** live API integration assertions all pass on the recorded host; `python scripts/validate.py full` exits 0. Visual evidence (Designer, palettes, light/dark screenshots) is the remaining separate gate. See [validation evidence and limits](docs/validation.md). No definitive release has been published.
+**Status:** the codebase is being migrated from Horse to Dext (ADR 000) and refactored to per-module/per-screen units. The current tree passes the headless `fast` static profile; compiler, DUnitX, integration and visual validation from the pre-migration tree do not apply and must be re-established on a Delphi 13 host. See [validation evidence and limits](docs/validation.md). No definitive release has been published.
 
 ## What the demo does
 
@@ -19,7 +19,7 @@ An open-source reference application for **Delphi 13 VCL + Horse + Trysil + Fire
 
 ## Quick start
 
-Prerequisites: Delphi 13, PowerShell 5.1, Python 3.9+, and a separate [Rhema VCL v0.1.0](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.0) checkout.
+Prerequisites: Delphi 13, PowerShell 5.1, Python 3.9+, and a separate [Rhema VCL v0.1.2](https://github.com/wilsonsantaluz/rhema-vcl/releases/tag/v0.1.2) checkout.
 
 ```powershell
 powershell -NoProfile -File scripts/prepare-deps.ps1
@@ -43,7 +43,7 @@ python scripts/validate.py full
 ```text
 Desktop VCL + Rhema VCL   (no database access)
      | HTTP/JSON, ETag/If-Match
-Horse API  (routes, DTOs, middleware, correlation IDs)
+Dext API  (attribute controllers, DTOs, middleware, correlation IDs)
      |
 Application  (use cases, authorization, transaction boundaries)
      |
@@ -54,7 +54,7 @@ Infrastructure  (Trysil + FireDAC + Firebird 5 Embedded)
 Bootstrap / request scope  (one connection and transaction per request)
 ```
 
-Source dependencies point inward: Infrastructure implements domain contracts; Horse and VCL only adapt external requests. Repositories never commit; use cases own transaction boundaries. No FireDAC connection is shared between worker threads.
+Source dependencies point inward: Infrastructure implements domain contracts; Dext and VCL only adapt external requests. Repositories never commit; use cases own transaction boundaries. No FireDAC connection is shared between worker threads.
 
 ## Modules
 
@@ -74,8 +74,8 @@ Source dependencies point inward: Infrastructure implements domain contracts; Ho
 ```text
 src/domain, src/application     pure Pascal contracts and use cases
 src/infrastructure              Trysil/FireDAC adapters, password service
-src/api                         Horse composition root, routes, scopes, DTOs
-src/desktop                     Rhema VCL login, shell, screens and controllers
+src/api                         Dext composition root, attribute controllers, scopes, DTOs
+src/desktop                     Rhema VCL login, shell, per-screen PAS/DFM frames and controllers
 database/migrations             checksummed, versioned schema
 database/seeds                  fictional demo data only
 scripts                         dependency, build, bootstrap, demo, validation
@@ -87,7 +87,7 @@ templates, src/generated         deterministic module/screen generators
 ## Documentation
 
 - [Getting started](docs/getting-started.md), [dependencies](docs/dependencies.md), [validation](docs/validation.md)
-- [Architecture overview](docs/architecture/overview.md), [persistence](docs/architecture/persistence.md), [ADRs](docs/adr/README.md)
+- [Architecture overview](docs/architecture/overview.md), [persistence](docs/architecture/persistence.md), [ADRs](docs/architecture/adr/README.md)
 - [API contracts](docs/api/contracts.md), [OpenAPI](docs/api/openapi.yaml), [examples](docs/api/examples.md)
 - [Desktop CRUD lifecycle](docs/standards/desktop-crud-lifecycle.md), [design system](docs/standards/desktop-design-system.md)
 - [Creating a project from the blueprint](docs/guides/new-project.md), [AI workflow](docs/ai/workflow.md)

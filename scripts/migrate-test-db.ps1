@@ -1,7 +1,8 @@
 ﻿param(
   [Parameter(Mandatory=$true)][string]$FirebirdRoot,
   [Parameter(Mandatory=$true)][string]$Database,
-  [string]$MigrationsPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'database\migrations'),
+  # Resolved below: $PSScriptRoot is empty inside param defaults on PowerShell 5.1.
+  [string]$MigrationsPath,
   # Databases stay inside the workspace build tree, never in a user data area.
   [string]$DatabaseRoot,
   [switch]$Create
@@ -9,6 +10,7 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
+if (-not $MigrationsPath) { $MigrationsPath = Join-Path $root 'database\migrations' }
 $isql = Join-Path $FirebirdRoot 'isql.exe'
 if (-not (Test-Path -LiteralPath $isql)) { throw 'Verified Firebird isql.exe required' }
 # This development runner is intentionally confined to disposable workspace DBs.

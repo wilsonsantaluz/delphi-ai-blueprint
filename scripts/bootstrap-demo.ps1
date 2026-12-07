@@ -79,9 +79,8 @@ if ([int]$userCount.Trim() -ne 0) {
   # server bootstrap reads. Interactive use prompts twice instead.
   if ($env:BLUEPRINT_ADMIN_PASSWORD) {
     $password = $env:BLUEPRINT_ADMIN_PASSWORD
-    if ($password.Length -lt 12) { throw 'Bootstrap password must have at least 12 characters.' }
   } else {
-    $first = Read-Host 'Administrator password (minimum 12 characters)' -AsSecureString
+    $first = Read-Host 'Administrator password' -AsSecureString
     $second = Read-Host 'Repeat the password' -AsSecureString
     $bstr1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($first)
     $bstr2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($second)
@@ -93,7 +92,7 @@ if ([int]$userCount.Trim() -ne 0) {
       [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr2)
     }
     if ($password -ne $repeat) { throw 'Passwords do not match.' }
-    if ($password.Length -lt 12) { throw 'Bootstrap password must have at least 12 characters.' }
+    if (-not $password) { throw 'Password is required.' }
   }
   $env:BLUEPRINT_DB = $Database
   $env:BLUEPRINT_FB_CLIENT = $fbclient

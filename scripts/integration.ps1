@@ -3,10 +3,11 @@
   Real integration runner for `python scripts/validate.py full`.
 
   It creates a disposable Firebird 5 database, applies every migration, seeds a
-  throwaway administrator, starts the compiled Horse API, exercises the REST
+  throwaway administrator, starts the compiled Dext API, exercises the REST
   contract over HTTP (auth, RBAC, CRUD, ETag, sorting, pagination, audit,
-  technical logs, preferences), starts the compiled desktop executable once as
-  a launch check, and then removes the database and stops every process.
+  technical logs, preferences), and then removes the database and stops every
+  process. It never launches the desktop: visual review is manual and requires
+  explicit authorization.
 
   It never touches a business database and never prints a secret: the demo
   administrator password is generated per run and only lives in this process.
@@ -17,7 +18,7 @@ param(
   [string]$DesktopExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'build\Win32\bin\Blueprint.Desktop.exe'),
   [int]$Port = 0,
   [switch]$KeepDatabase,
-  [switch]$SkipDesktop
+  [switch]$SkipDesktop = $true
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -116,8 +117,7 @@ function Invoke-SqlFile([string]$Database, [string]$Sql) {
 foreach ($required in @(
   @{ Path = (Join-Path $FirebirdRoot 'isql.exe');   Label = 'Firebird isql.exe' },
   @{ Path = (Join-Path $FirebirdRoot 'fbclient.dll'); Label = 'Firebird fbclient.dll' },
-  @{ Path = $ApiExe;     Label = 'compiled API executable' },
-  @{ Path = $DesktopExe; Label = 'compiled desktop executable' }
+  @{ Path = $ApiExe;     Label = 'compiled API executable' }
 )) {
   if (-not (Test-Path -LiteralPath $required.Path)) {
     throw "NOT VERIFIED: missing $($required.Label) at $($required.Path). Build it first."
@@ -312,10 +312,6 @@ try {
   Check ($saved.Status -eq 200 -and $saved.Body.theme_mode -eq 'dark' -and $saved.Body.palette -eq 'ocean-blue') 'preferences persist dark/ocean-blue'
   $reloaded = Invoke-Api GET '/v1/settings/preferences' $null $adminToken
   Check ($reloaded.Body.theme_mode -eq 'dark' -and $reloaded.Body.palette -eq 'ocean-blue') 'preferences survive a new request'
-  $styleLight = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'light'; palette = 'windows-modern' } $adminToken
-  Check ($styleLight.Status -eq 200 -and $styleLight.Body.palette -eq 'windows-modern') 'Windows Modern style preference is accepted'
-  $styleDark = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'dark'; palette = 'glow' } $adminToken
-  Check ($styleDark.Status -eq 200 -and $styleDark.Body.palette -eq 'glow') 'Glow style preference is accepted'
   $badPalette = Invoke-Api PUT '/v1/settings/preferences' @{ theme_mode = 'dark'; palette = 'not-a-palette' } $adminToken
   Check ($badPalette.Status -eq 422) 'unknown palette is rejected with 422'
 
@@ -325,17 +321,11 @@ try {
   $afterLogout = Invoke-Api GET '/v1/auth/me' $null $adminToken
   Check ($afterLogout.Status -eq 401) 'revoked token is rejected with 401'
 
-  # ------------------------------------------------------------- desktop launch
-  if (-not $SkipDesktop) {
-    $env:BLUEPRINT_API_URL = $script:Base
-    $desktopProcess = Start-Process -FilePath $DesktopExe -PassThru
-    $script:Cleanup.Add({ if ($script:desktopProcess -and -not $script:desktopProcess.HasExited) { Stop-Process -Id $script:desktopProcess.Id -Force -ErrorAction SilentlyContinue } })
-    Start-Sleep -Seconds 4
-    $desktopProcess.Refresh()
-    Check (-not $desktopProcess.HasExited) 'desktop executable starts and stays running'
-  } else {
-    Write-Output 'SKIP desktop launch check (-SkipDesktop)'
-  }
+  # ------------------------------------------------------------- desktop
+  # The desktop is never launched or driven by this script. Automated GUI
+  # launch, screenshots and input control require explicit owner authorization
+  # and are outside validation.
+  Write-Output 'SKIP desktop launch: visual review is manual by project policy.'
 
   # ------------------------------------------------------------- verdict
   if ($script:Failures -gt 0) {

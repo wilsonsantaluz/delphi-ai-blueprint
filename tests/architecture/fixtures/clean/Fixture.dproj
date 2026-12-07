@@ -1,0 +1,9 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <DCCReference Include="src/domain/Customers/Blueprint.Domain.Customers.Customer.pas"/>
+    <DCCReference Include="src/domain/Core/Blueprint.Domain.Core.Errors.pas"/>
+    <DCCReference Include="src/application/Customers/Blueprint.Application.Customers.CreateCustomer.pas"/>
+    <DCCReference Include="src/desktop/Customers/Blueprint.Desktop.Customers.Controller.pas"/>
+    <DCCReference Include="src/desktop/Customers/Blueprint.Desktop.Customers.Gateway.pas"/>
+  </ItemGroup>
+</Project>

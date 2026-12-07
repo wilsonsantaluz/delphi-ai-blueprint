@@ -1,0 +1,42 @@
+package BlueprintDesktopR;
+
+// Runtime package of the blueprint's own VCL components. The application
+// links these units statically; the package exists so the IDE designer can
+// stream the shell DFM. Install BlueprintDesktopD to get the palette entry.
+
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'Delphi AI Blueprint - desktop components (runtime)'}
+{$LIBSUFFIX AUTO}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  vcl,
+  RhemaVCLR;
+
+contains
+  Blueprint.Desktop.Core.NavButton in '..\src\desktop\Core\Blueprint.Desktop.Core.NavButton.pas',
+  Blueprint.Desktop.Core.MetricCard in '..\src\desktop\Core\Blueprint.Desktop.Core.MetricCard.pas';
+
+end.

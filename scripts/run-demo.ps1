@@ -3,7 +3,8 @@ param(
   [string]$Database = '',
   [string]$ApiExe = '',
   [string]$DesktopExe = '',
-  [int]$Port = 8080
+  [int]$Port = 8095,
+  [string]$LogDir = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -29,13 +30,10 @@ if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyCon
   throw "Port $Port is already in use. Stop the other server or pass -Port."
 }
 
-$logDir = Join-Path $root 'build\demo'
+if (-not $LogDir) { $LogDir = Join-Path $root 'build\demo' }
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $outLog = Join-Path $logDir 'api.out.log'
 $errLog = Join-Path $logDir 'api.err.log'
-foreach ($log in @($outLog, $errLog)) {
-  if (Test-Path -LiteralPath $log) { Clear-Content -LiteralPath $log }
-}
 $env:BLUEPRINT_DB = $Database
 $env:BLUEPRINT_FB_CLIENT = $fbclient
 
@@ -66,12 +64,7 @@ try {
 } finally {
   if ($api -and -not $api.HasExited) {
     Write-Output 'Stopping API...'
-    # The server is a console process; the launcher stops it explicitly. The
-    # banner is flushed by the server so the redirected log survives this.
-    $api.CloseMainWindow() | Out-Null
-    if (-not $api.WaitForExit(3000)) {
-      Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
-    }
+    Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
   }
   Remove-Item Env:BLUEPRINT_API_URL -ErrorAction SilentlyContinue
 }

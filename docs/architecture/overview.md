@@ -5,7 +5,7 @@
 The deployment can be a single Windows server process and a separate desktop executable, but **code is modular**. Domain and Application remain independent of HTTP/VCL/FireDAC. One in-process API can later be hosted under Linux without rewriting use cases.
 
 ```text
-Windows Desktop ──HTTPS/JSON──> Horse API Controllers
+Windows Desktop ──HTTPS/JSON──> Dext API Controllers
                                     ↓
                              Application Use Cases
                                     ↓
