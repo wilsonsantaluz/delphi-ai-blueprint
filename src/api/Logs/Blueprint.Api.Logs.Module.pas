@@ -23,8 +23,8 @@ implementation
 uses
   Blueprint.Domain.Core.Persistence,
   Blueprint.Domain.Logs.SystemLog,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Logs.Repository;
 
 type
   // Writes one technical log row in its own transaction; never raises.

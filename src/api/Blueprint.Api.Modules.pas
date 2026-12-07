@@ -27,7 +27,7 @@ implementation
 
 uses
   System.SysUtils,
-  Blueprint.Infrastructure.Persistence,
+  Blueprint.Infrastructure.Core.Persistence,
   Blueprint.Api.Identity.Module,
   Blueprint.Api.Logs.Module;
 

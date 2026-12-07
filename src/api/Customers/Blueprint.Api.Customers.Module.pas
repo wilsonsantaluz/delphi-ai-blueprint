@@ -28,43 +28,51 @@ implementation
 
 uses
   Blueprint.Domain.Customers.Repository,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Customers.Repository;
 
 class function TCustomersModule.CreateCustomer(
   const ARequest: TApiRequestContext): TCreateCustomer;
 var
   Data: TRequestPersistence;
+  Customers: ICustomerRepository;
 begin
   Data := RequestPersistenceOf(ARequest.Persistence);
-  Result := TCreateCustomer.Create(Data, Data, Data, ARequest.Policy, Data);
+  Customers := TCustomerRepository.Create(Data);
+  Result := TCreateCustomer.Create(Customers, Data, Data, ARequest.Policy, Data);
 end;
 
 class function TCustomersModule.UpdateCustomer(
   const ARequest: TApiRequestContext): TUpdateCustomer;
 var
   Data: TRequestPersistence;
+  Customers: ICustomerRepository;
 begin
   Data := RequestPersistenceOf(ARequest.Persistence);
-  Result := TUpdateCustomer.Create(Data, Data, ARequest.Policy, Data);
+  Customers := TCustomerRepository.Create(Data);
+  Result := TUpdateCustomer.Create(Customers, Data, ARequest.Policy, Data);
 end;
 
 class function TCustomersModule.DeleteCustomer(
   const ARequest: TApiRequestContext): TDeleteCustomer;
 var
   Data: TRequestPersistence;
+  Customers: ICustomerRepository;
 begin
   Data := RequestPersistenceOf(ARequest.Persistence);
-  Result := TDeleteCustomer.Create(Data, Data, ARequest.Policy, Data);
+  Customers := TCustomerRepository.Create(Data);
+  Result := TDeleteCustomer.Create(Customers, Data, ARequest.Policy, Data);
 end;
 
 class function TCustomersModule.GetCustomer(
   const ARequest: TApiRequestContext): TGetCustomer;
 var
   Data: TRequestPersistence;
+  Customers: ICustomerRepository;
 begin
   Data := RequestPersistenceOf(ARequest.Persistence);
-  Result := TGetCustomer.Create(Data, Data, ARequest.Policy);
+  Customers := TCustomerRepository.Create(Data);
+  Result := TGetCustomer.Create(Customers, Data, ARequest.Policy);
 end;
 
 class function TCustomersModule.ListCustomers(

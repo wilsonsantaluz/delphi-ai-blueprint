@@ -1,4 +1,4 @@
-unit Blueprint.Infrastructure.Passwords;
+unit Blueprint.Infrastructure.Identity.Passwords;
 interface
 uses
   System.SysUtils,

@@ -24,9 +24,10 @@ uses
   Blueprint.Domain.Users.Repository,
   Blueprint.Domain.Roles.Repository,
   Blueprint.Domain.Identity.Sessions,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management,
-  Blueprint.Infrastructure.Passwords;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Identity.Passwords,
+  Blueprint.Infrastructure.Roles.Repository,
+  Blueprint.Infrastructure.Users.Repository;
 
 const
   BootstrapActorId = '00000000-0000-0000-0000-000000000000';

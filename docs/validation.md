@@ -17,6 +17,28 @@ definitive release has been published.
 | `python scripts/validate.py regression` | `fast` + the DUnitX executable named by `BLUEPRINT_TEST_EXE`; fails with **NOT VERIFIED** if absent. |
 | `python scripts/validate.py full` | `regression` + `scripts/integration.ps1`: fresh disposable Firebird database, migrations, bootstrap and live HTTP assertions. Fails with **NOT VERIFIED** if a required artifact, Firebird runtime or compiler output is missing. |
 
+## Refactor phase 5 — feature-first infrastructure (2026-12-07)
+
+`Blueprint.Infrastructure.Management`, `.Persistence` and `.Passwords` were
+replaced by `Infrastructure.Core.Persistence` (connection, `TRequestPersistence`,
+`IDbSession`), `Infrastructure.Core.Repository` (`TSqlRepository`) and one
+repository or queries unit per feature. The Customer write repository is now
+`TCustomerRepository`, separate from the request persistence. Repositories hold
+only `IDbSession`, which removes the object + keep-alive pair of
+`TScopedRepository`. SQL statements are unchanged.
+
+| Command | Result |
+|---|---|
+| `scripts/build.ps1 -Target All -RhemaVclRoot C:\Workhema-vcl` | all targets compiled; no errors/warnings/hints in repository code; only the upstream Rhema `SelectColumn` hint (H2219). |
+| `scripts/build.ps1 -Target CoreTests -Run` | **38 found, 38 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target ApiTests -Run` | **7 found, 7 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target DesktopTests -Run` | **23 found, 23 passed, 0 leaked**. |
+| `scripts/build.ps1 -Target PersistenceTests -Run` (fresh DB `verify-infra.fdb`, migrations 001–003) | **6 found, 6 passed, 0 leaked**. |
+| `scripts/integration.ps1` | **INTEGRATION PASS: 51 assertions**. |
+| `python scripts/validate.py fast` | **FAST PASS**; architecture findings: **none**. |
+
+Desktop not launched. Switching every checker rule to `enforce` is phase 6.
+
 ## Refactor phase 4 — feature-first API (2026-12-07)
 
 Phase 3 (remaining desktop features) had already been completed inside phase 2;

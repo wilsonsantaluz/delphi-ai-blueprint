@@ -19,8 +19,8 @@ implementation
 
 uses
   Blueprint.Domain.Audit.Events,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Audit.Queries;
 
 class function TAuditModule.ListAuditEvents(
   const ARequest: TApiRequestContext): TListAuditEvents;

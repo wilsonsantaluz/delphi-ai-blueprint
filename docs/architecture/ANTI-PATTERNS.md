@@ -12,7 +12,8 @@ still exists (legacy debt; do not copy). Evidence: audit 2026-12.
   everything; the unit grows without bound.
 - **Instead:** generic type in `Core` + specialization in the feature. Only
   registration points grow, one line per feature.
-- **Seen in:** `Infrastructure.Management` (open, phase 5). Removed:
+- **Seen in:** none open. Removed:
+  `Infrastructure.Management` (phase 5),
   `Desktop.Grid.Adapter`, `Desktop.Api`, `Api.Contracts`, `Domain.Management`.
 
 ### AP-02 "One X for everything" rule
@@ -128,7 +129,7 @@ still exists (legacy debt; do not copy). Evidence: audit 2026-12.
 
 ### AP-32 Mixed ownership
 - **Smell:** an object field and an interface field to the same instance.
-- **Seen in:** `TApiScope` (O4, removed in phase 4); `TScopedRepository` (phase 5).
+- **Seen in:** `TApiScope` (O4, removed in phase 4); `TScopedRepository` (removed in phase 5).
 
 ## Process
 

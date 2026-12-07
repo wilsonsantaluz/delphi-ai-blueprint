@@ -29,9 +29,11 @@ uses
   Blueprint.Domain.Users.Repository,
   Blueprint.Domain.Roles.Repository,
   Blueprint.Domain.Identity.Sessions,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management,
-  Blueprint.Infrastructure.Passwords;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Identity.Passwords,
+  Blueprint.Infrastructure.Identity.Repository,
+  Blueprint.Infrastructure.Roles.Repository,
+  Blueprint.Infrastructure.Users.Repository;
 
 class function TUsersModule.CreateUser(
   const ARequest: TApiRequestContext): TCreateUser;

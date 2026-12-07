@@ -93,17 +93,17 @@ goes into the legacy unit, and the commit says so.
 
 | Legacy unit | Problem | Target |
 |---|---|---|
-| `Blueprint.Domain.Management` | DTOs, ports, exceptions, password service and permission catalog of six features (fan-in 36) | `Domain.Core.Paging`, `Domain.Core.Errors`, `Domain.<Feature>.*`, `Domain.Identity.*` |
-| `Blueprint.Domain.Ports` | Customer port mixed with cross-cutting ports | `Domain.Core.UnitOfWork`, `Domain.Core.Audit`, `Domain.Customers.Repository` |
-| `Blueprint.Domain.Errors` + exceptions in `Domain.Management` | two overlapping hierarchies | `Domain.Core.Errors` (closed hierarchy, mapped by base class) |
-| `Blueprint.Infrastructure.Management` | six repositories | `Infrastructure.Core.Repository` + `Infrastructure.<Feature>.Repository` |
-| `Blueprint.Infrastructure.Persistence` | connection, UoW, ids, audit **and** the Customer repository | `Infrastructure.Core.Persistence` + `Infrastructure.Customers.Repository` |
+| ~~`Blueprint.Domain.Management`~~ | DTOs, ports, exceptions, password service and permission catalog of six features (fan-in 36) | **removed** (phase 1): `Domain.Core.Paging`, `Domain.Core.Errors`, `Domain.<Feature>.*`, `Domain.Identity.*` |
+| ~~`Blueprint.Domain.Ports`~~ | Customer port mixed with cross-cutting ports | **removed** (phase 1): `Domain.Core.UnitOfWork`, `Domain.Core.Audit`, `Domain.Customers.Repository` |
+| ~~`Blueprint.Domain.Errors`~~ + exceptions in `Domain.Management` | two overlapping hierarchies | **removed** (phase 1): `Domain.Core.Errors` (closed hierarchy, mapped by base class) |
+| ~~`Blueprint.Infrastructure.Management`~~ | six repositories | **removed** (phase 5): `Infrastructure.Core.Repository` + `Infrastructure.<Feature>.Repository`/`Queries` |
+| ~~`Blueprint.Infrastructure.Persistence`~~ | connection, UoW, ids, audit **and** the Customer repository | **removed** (phase 5): `Infrastructure.Core.Persistence` + `Infrastructure.Customers.Repository` |
 | ~~`Blueprint.Api.Scope`~~ | service locator with 19 use-case getters | **removed** (phase 4): `Api.Core.RequestContext` + `Api.<Feature>.Module` + `Api.Modules` |
 | ~~`Blueprint.Api.Contracts`~~ | wire records and mappers of every feature | **removed** (phase 4): `Api.<Feature>.Contracts`; error envelope in `Api.Core.Errors` |
-| `Blueprint.Desktop.Api` | one HTTP client class with 25 methods of 7 features | `Desktop.Core.Http`, `Desktop.Core.Session`, `Desktop.<Feature>.Gateway` |
-| `Blueprint.Desktop.Grid.Adapter` | `ShowCustomers`, `ShowUsers`, … in one class | `Desktop.Core.Grid` + `Desktop.<Feature>.Grid` |
-| `Blueprint.Desktop.Main` | `case` tables over screen numbers, palette mapping | `Desktop.Shell.Main` + `Desktop.Core.Screens` + `Desktop.Modules`; palette → `Settings` |
-| `Blueprint.Desktop.Navigation` | title/icon `case` tables | removed; data in `TScreenDescriptor` |
+| ~~`Blueprint.Desktop.Api`~~ | one HTTP client class with 25 methods of 7 features | **removed** (phase 2): `Desktop.Core.Http`, `Desktop.Core.Session`, `Desktop.<Feature>.Gateway` |
+| ~~`Blueprint.Desktop.Grid.Adapter`~~ | `ShowCustomers`, `ShowUsers`, … in one class | **removed** (phase 2): `Desktop.Core.Grid` + `Desktop.<Feature>.Grid` |
+| ~~`Blueprint.Desktop.Main`~~ | `case` tables over screen numbers, palette mapping | **removed** (phase 2): `Desktop.Shell.Main` + `Desktop.Core.Screens` + `Desktop.Modules`; palette → `Settings` |
+| ~~`Blueprint.Desktop.Navigation`~~ | title/icon `case` tables | **removed** (phase 2): data in `TScreenDescriptor` |
 | `tests/delphi/Blueprint.Management.Tests` | one fixture for six features | `tests/delphi/<Feature>/…` |
 | `scripts/new_module.py`, `scripts/new_screen.py` | generate a different layout, no registration, output to `src/generated` | one feature generator for this structure (see the `delphi-feature-scaffolding` skill) |
 

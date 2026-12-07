@@ -1,4 +1,4 @@
-unit Blueprint.Infrastructure.Persistence;
+unit Blueprint.Infrastructure.Core.Persistence;
 
 interface
 
@@ -10,9 +10,7 @@ uses
   Trysil.Context,
   Trysil.Data.FireDAC.FirebirdSQL,
   Blueprint.Domain.Core.Persistence,
-  Blueprint.Domain.Core.Audit,
-  Blueprint.Domain.Customers.Repository,
-  Blueprint.Domain.Customers.Customer;
+  Blueprint.Domain.Core.Audit;
 
 type
   // The driver owns the FireDAC connection; this reference only borrows it.
@@ -25,7 +23,17 @@ type
     property Native: TFDConnection read FNative;
   end;
 
-  TRequestPersistence = class(TInterfacedObject, ICustomerRepository,
+  // What a repository may ask of the request-owned persistence.
+  IDbSession = interface
+    ['{7C1E4B92-5D3A-4F68-9A21-6E0B8C4D2F57}']
+    // Both require an application-owned transaction. The caller frees the query.
+    function NewQuery(const ASql: string): TFDQuery;
+    function OrmContext: TTContext;
+    function NewId: string;
+    function CorrelationId: string;
+  end;
+
+  TRequestPersistence = class(TInterfacedObject, IDbSession,
     IUnitOfWork, IIdGenerator, IAuditWriter)
   private
     FConnectionName, FActorId, FCorrelationId: string;
@@ -35,21 +43,17 @@ type
     procedure CheckThread;
     procedure EnsureOpen;
     procedure RequireTransaction;
-    function Query(const ASql: string): TFDQuery;
   public
     constructor Create(const AConnectionName, AActorId, ACorrelationId: string);
     function NewQuery(const ASql: string): TFDQuery;
+    function OrmContext: TTContext;
+    function CorrelationId: string;
     procedure SetActor(const AActorId: string);
-    property CorrelationId: string read FCorrelationId;
     destructor Destroy; override;
     procedure BeginTransaction;
     procedure Commit;
     procedure Rollback;
     function NewId: string;
-    function FindById(const AId: string): TCustomer;
-    procedure Add(const ACustomer: TCustomer);
-    function UpdateIfVersion(const ACustomer: TCustomer; const AExpectedVersion: Integer): Boolean;
-    function DeleteIfVersion(const AId: string; const AExpectedVersion: Integer): Boolean;
     procedure Append(const AAction, AEntityType, AEntityId: string);
   end;
 
@@ -63,29 +67,7 @@ function RequestPersistenceOf(const AOwner: IInterface): TRequestPersistence;
 
 implementation
 
-uses FireDAC.Stan.Option, FireDAC.Stan.Param, FireDAC.ConsoleUI.Wait, FireDAC.Phys.FB,
-  Trysil.Types, Trysil.Attributes;
-
-type
-  [TTable('CUSTOMERS')]
-  [TSequence('SEQ_CUSTOMERS')]
-  // FRowId is only referenced through the Trysil attributes: it maps the
-  // technical primary key, which must never be exposed outside persistence.
-  {$HINTS OFF}
-  TCustomerRow = class
-  private
-    [TPrimaryKey] [TColumn('ROWID')]
-    FRowId: TTPrimaryKey;
-    [TColumn('ID')]
-    FId: string;
-    [TColumn('NAME')]
-    FName: string;
-    [TColumn('EMAIL')]
-    FEmail: string;
-    [TColumn('VERSION')]
-    FVersion: Integer;
-  end;
-  {$HINTS ON}
+uses FireDAC.Stan.Option, FireDAC.Stan.Param, FireDAC.ConsoleUI.Wait, FireDAC.Phys.FB;
 
 procedure ConfigurePersistence(const AName, ADatabase, AVendorLib: string);
 var Params: TStringList;
@@ -157,7 +139,7 @@ begin
     raise EInvalidOpException.Create('An application-owned transaction is required.');
 end;
 
-function TRequestPersistence.Query(const ASql: string): TFDQuery;
+function TRequestPersistence.NewQuery(const ASql: string): TFDQuery;
 begin
   RequireTransaction;
   Result := TFDQuery.Create(nil);
@@ -208,64 +190,15 @@ begin
   Result := LowerCase(Copy(GUIDToString(G), 2, 36));
 end;
 
-function TRequestPersistence.FindById(const AId: string): TCustomer;
-var Q: TFDQuery; Row: TCustomerRow;
+function TRequestPersistence.OrmContext: TTContext;
 begin
-  Result := nil;
-  Q := Query('SELECT ROWID FROM CUSTOMERS WHERE ID = :id');
-  try
-    Q.ParamByName('id').AsString := AId;
-    Q.Open;
-    if Q.Eof then Exit;
-    // Context owns Row; the application receives an independent domain object.
-    Row := FContext.Get<TCustomerRow>(Q.FieldByName('ROWID').AsInteger);
-    FContext.Refresh<TCustomerRow>(Row);
-    Result := TCustomer.Create(Row.FId, Row.FName, Row.FEmail, Row.FVersion);
-  finally Q.Free end;
+  RequireTransaction;
+  Result := FContext;
 end;
 
-procedure TRequestPersistence.Add(const ACustomer: TCustomer);
-var Q: TFDQuery;
+function TRequestPersistence.CorrelationId: string;
 begin
-  Q := Query('INSERT INTO CUSTOMERS (ID, NAME, EMAIL, VERSION) VALUES (:id, :name, NULLIF(:email, ''''), :version)');
-  try
-    Q.ParamByName('id').AsString := ACustomer.Id;
-    Q.ParamByName('name').AsString := ACustomer.Name;
-    Q.ParamByName('email').AsString := ACustomer.Email;
-    Q.ParamByName('version').AsInteger := ACustomer.Version;
-    Q.ExecSQL;
-  finally Q.Free end;
-end;
-
-function TRequestPersistence.UpdateIfVersion(const ACustomer: TCustomer; const AExpectedVersion: Integer): Boolean;
-var Q: TFDQuery;
-begin
-  Q := Query('UPDATE CUSTOMERS SET NAME = :name, EMAIL = NULLIF(:email, ''''), VERSION = VERSION + 1, UPDATED_AT = CURRENT_TIMESTAMP WHERE ID = :id AND VERSION = :version');
-  try
-    Q.ParamByName('id').AsString := ACustomer.Id;
-    Q.ParamByName('name').AsString := ACustomer.Name;
-    Q.ParamByName('email').AsString := ACustomer.Email;
-    Q.ParamByName('version').AsInteger := AExpectedVersion;
-    Q.ExecSQL;
-    Result := Q.RowsAffected = 1;
-  finally Q.Free end;
-end;
-
-function TRequestPersistence.DeleteIfVersion(const AId: string; const AExpectedVersion: Integer): Boolean;
-var Q: TFDQuery;
-begin
-  Q := Query('DELETE FROM CUSTOMERS WHERE ID = :id AND VERSION = :version');
-  try
-    Q.ParamByName('id').AsString := AId;
-    Q.ParamByName('version').AsInteger := AExpectedVersion;
-    Q.ExecSQL;
-    Result := Q.RowsAffected = 1;
-  finally Q.Free end;
-end;
-
-function TRequestPersistence.NewQuery(const ASql: string): TFDQuery;
-begin
-  Result := Query(ASql);
+  Result := FCorrelationId;
 end;
 
 procedure TRequestPersistence.SetActor(const AActorId: string);
@@ -281,7 +214,7 @@ var Q: TFDQuery;
 begin
   if (FActorId = '') or (FCorrelationId = '') then
     raise EInvalidOpException.Create('Audit requires actor and correlation IDs.');
-  Q := Query('INSERT INTO AUDIT_EVENTS (EVENT_ID, ACTOR_ID, ACTION_CODE, ENTITY_TYPE, ENTITY_ID, CORRELATION_ID) VALUES (:id, :actor, :action, :type, :entity, :correlation)');
+  Q := NewQuery('INSERT INTO AUDIT_EVENTS (EVENT_ID, ACTOR_ID, ACTION_CODE, ENTITY_TYPE, ENTITY_ID, CORRELATION_ID) VALUES (:id, :actor, :action, :type, :entity, :correlation)');
   try
     Q.ParamByName('id').AsString := NewId;
     Q.ParamByName('actor').AsString := FActorId;

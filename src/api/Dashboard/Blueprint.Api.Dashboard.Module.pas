@@ -20,8 +20,8 @@ implementation
 
 uses
   Blueprint.Domain.Dashboard.Counts,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Dashboard.Queries;
 
 class function TDashboardModule.GetDashboard(
   const ARequest: TApiRequestContext): TGetDashboard;

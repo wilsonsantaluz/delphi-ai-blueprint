@@ -22,8 +22,8 @@ implementation
 
 uses
   Blueprint.Domain.Preferences.Repository,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Preferences.Repository;
 
 class function TPreferencesModule.GetPreferences(
   const ARequest: TApiRequestContext): TGetPreferences;

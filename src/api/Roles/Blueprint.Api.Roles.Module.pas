@@ -26,8 +26,8 @@ implementation
 
 uses
   Blueprint.Domain.Roles.Repository,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Roles.Repository;
 
 class function TRolesModule.CreateRole(
   const ARequest: TApiRequestContext): TCreateRole;

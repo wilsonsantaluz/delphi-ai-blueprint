@@ -30,9 +30,10 @@ uses
   Blueprint.Domain.Users.Repository,
   Blueprint.Domain.Identity.Sessions,
   Blueprint.Application.Identity.Authenticate,
-  Blueprint.Infrastructure.Persistence,
-  Blueprint.Infrastructure.Management,
-  Blueprint.Infrastructure.Passwords;
+  Blueprint.Infrastructure.Core.Persistence,
+  Blueprint.Infrastructure.Identity.Passwords,
+  Blueprint.Infrastructure.Identity.Repository,
+  Blueprint.Infrastructure.Users.Repository;
 
 var
   // Process lifetime: one dummy hash keeps failed logins as expensive as valid
